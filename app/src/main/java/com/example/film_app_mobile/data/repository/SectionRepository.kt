@@ -10,9 +10,10 @@ import com.example.film_app_mobile.data.session.AccountSession
 import javax.inject.Inject
 import retrofit2.HttpException
 
-class SectionRepository
-@Inject
-constructor(private val account: AccountSession, stack: NetworkStack) {
+class SectionRepository @Inject constructor(
+    private val account: AccountSession,
+    stack: NetworkStack
+) {
     private val api = stack.retrofit.create(CatalogV2Api::class.java)
     val changes
         get() = account.catalogChanges

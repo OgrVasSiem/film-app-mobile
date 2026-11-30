@@ -1,6 +1,7 @@
 package com.example.film_app_mobile.core.network.api
 
 import com.example.film_app_mobile.core.network.dto.*
+import retrofit2.Response
 import retrofit2.http.*
 
 interface CatalogV2Api {
@@ -9,7 +10,7 @@ interface CatalogV2Api {
         @Url url: String,
         @Header("Authorization") auth: String,
         @Header("If-None-Match") etag: String?,
-    ): retrofit2.Response<CatalogDto>
+    ): Response<CatalogDto>
 
     @GET
     suspend fun page(

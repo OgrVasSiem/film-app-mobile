@@ -14,6 +14,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 @HiltViewModel
 internal class HomeViewModel
@@ -135,36 +136,46 @@ constructor(
 
     private suspend fun refresh(type: ContentType) {
         catalog = repo.catalog(type)
-        single =
-            if (catalog?.sections?.any { it.key == "SINGLE" } == true) repo.pick(type).film
+
+        single = if (catalog?.sections?.any { it.key == "SINGLE" } == true) {
+            repo.pick(type).film
+        }
             else null
         profiles.fresh()
+
         loadPreviewPosters(type)
     }
 
     private suspend fun loadPreviewPosters(type: ContentType) {
         val sections = catalog?.sections.orEmpty()
-        val previews =
-            sections
-                .filter {
-                    it.state == "READY" && it.key in setOf("DAY", "WEEK", "MONTH", "FOR_YOU")
-                }
-                .associate { section ->
-                    val posters =
-                        try {
-                            repo.preview(type, section.key)
-                        } catch (_: java.io.IOException) {
-                            viewState.value.previewPosters[section.key].orEmpty()
-                        }
-                    section.key to posters
-                }
+        val previews = sections
+            .filter {
+                it.state == "READY" && it.key in setOf("DAY", "WEEK", "MONTH", "FOR_YOU")
+            }
+            .associate { section ->
+                val posters =
+                    try {
+                        repo.preview(
+                            type = type,
+                            key = section.key
+                        )
+                    } catch (_: IOException) {
+                        viewState.value.previewPosters[section.key].orEmpty()
+                    }
+                section.key to posters
+            }
         _viewState.update { it.copy(previewPosters = previews) }
     }
 
-    fun choose(type: ContentType, id: Long, target: String?) =
+    fun choose(
+        type: ContentType,
+        id: Long,
+        target: String?
+    ) {
         request.run {
             repo.decide(type, id, target)
             undo = if (target == null) null else id
             request.continueWith { refresh(type) }
         }
+    }
 }

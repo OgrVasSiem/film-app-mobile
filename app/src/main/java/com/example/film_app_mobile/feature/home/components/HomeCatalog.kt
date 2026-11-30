@@ -46,11 +46,13 @@ internal fun HomeCatalog(
     if (periods.isNotEmpty()) {
         AppText(text = stringResource(R.string.home_daily), style = AppTheme.typography.title)
 
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(periods) { section ->
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(periods, key = { it.key }) { section ->
                 HomeDaily(
                     labels = labels,
-                    previewPosters = state.previewPosters,
+                    posterUrl = section.coverUrl,
                     open = open,
                     section = section,
                 )
@@ -63,7 +65,8 @@ internal fun HomeCatalog(
         val posters = state.previewPosters[section.key].orEmpty()
 
         Row(
-            Modifier.fillMaxWidth()
+            Modifier
+                .fillMaxWidth()
                 .heightIn(min = 80.dp)
                 .clip(card)
                 .background(AppTheme.colors.surface)
@@ -71,10 +74,13 @@ internal fun HomeCatalog(
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(modifier = Modifier.size(78.dp, 60.dp)) {
+            Box(
+                modifier = Modifier.size(78.dp, 60.dp)
+            ) {
                 repeat(3) { i ->
                     Box(
-                        Modifier.offset(x = (i * 14 + 5).dp, y = 3.dp)
+                        Modifier
+                            .offset(x = (i * 14 + 5).dp, y = 3.dp)
                             .rotate((i - 1) * 12f)
                             .size(36.dp, 53.dp)
                             .clip(RoundedCornerShape(5.dp))
@@ -89,7 +95,11 @@ internal fun HomeCatalog(
                 }
             }
 
-            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp)
+            ) {
                 AppText(text = title, style = AppTheme.typography.button)
 
                 AppText(
@@ -109,33 +119,29 @@ internal fun HomeCatalog(
     }
 
     if ("SINGLE" in sections) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppText(
-                stringResource(R.string.home_pick),
-                Modifier.weight(1f),
-                style = AppTheme.typography.title,
-            )
-            state.undo?.let { id ->
-                AppText(
-                    stringResource(R.string.undo_choice),
-                    Modifier.clickable(enabled = !busy) { vm.choose(type, id, null) }.padding(8.dp),
-                    color = AppTheme.colors.accent,
-                )
-            }
-        }
+        AppText(
+            text = stringResource(R.string.home_pick),
+            style = AppTheme.typography.title,
+        )
 
         state.single?.let { film ->
             Column(
                 modifier =
-                    Modifier.fillMaxWidth().background(AppTheme.colors.surface, card).padding(14.dp)
+                    Modifier
+                        .fillMaxWidth()
+                        .background(AppTheme.colors.surface, card)
+                        .padding(14.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { vm.details(type, film.id) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { vm.details(type, film.id) },
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
                         modifier =
-                            Modifier.fillMaxWidth(.35f)
+                            Modifier
+                                .fillMaxWidth(.35f)
                                 .aspectRatio(2f / 3f)
                                 .clip(card)
                                 .background(AppTheme.colors.border)
@@ -150,7 +156,8 @@ internal fun HomeCatalog(
                             AppText(
                                 text = "★ " + it.value,
                                 modifier =
-                                    Modifier.align(Alignment.TopStart)
+                                    Modifier
+                                        .align(Alignment.TopStart)
                                         .padding(5.dp)
                                         .background(AppTheme.colors.goldSurface, card)
                                         .padding(4.dp),
@@ -163,12 +170,12 @@ internal fun HomeCatalog(
 
                         AppText(
                             listOfNotNull(
-                                    film.year?.toString(),
-                                    film.durationMinutes?.let {
-                                        stringResource(type.durationLabel, it)
-                                    },
-                                    film.genres.joinToString().ifBlank { null },
-                                )
+                                film.year?.toString(),
+                                film.durationMinutes?.let {
+                                    stringResource(type.durationLabel, it)
+                                },
+                                film.genres.joinToString().ifBlank { null },
+                            )
                                 .joinToString(" · "),
                             style = AppTheme.typography.caption,
                             color = AppTheme.colors.textSecondary,
@@ -189,11 +196,11 @@ internal fun HomeCatalog(
 
                 Row {
                     for ((key, label, icon) in
-                        listOf(
-                            Triple("WONT_WATCH", R.string.wont_watch, R.drawable.decision_cross),
-                            Triple("WATCHED", R.string.watched, R.drawable.decision_eye),
-                            Triple("WILL_WATCH", R.string.will_watch, R.drawable.decision_heart),
-                        )) {
+                    listOf(
+                        Triple("WONT_WATCH", R.string.wont_watch, R.drawable.decision_cross),
+                        Triple("WATCHED", R.string.watched, R.drawable.decision_eye),
+                        Triple("WILL_WATCH", R.string.will_watch, R.drawable.decision_heart),
+                    )) {
                         val tint =
                             when (key) {
                                 "WILL_WATCH" -> AppTheme.colors.swipeLike
@@ -201,15 +208,18 @@ internal fun HomeCatalog(
                                 else -> AppTheme.colors.accent
                             }
                         Column(
-                            Modifier.weight(1f).clickable(enabled = !busy) {
-                                vm.choose(type, film.id, key)
-                            },
+                            Modifier
+                                .weight(1f)
+                                .clickable(enabled = !busy) {
+                                    vm.choose(type, film.id, key)
+                                },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Image(
                                 painterResource(icon),
                                 null,
-                                Modifier.size(44.dp)
+                                Modifier
+                                    .size(44.dp)
                                     .background(tint.copy(alpha = .16f), RoundedCornerShape(50))
                                     .padding(11.dp),
                                 colorFilter = ColorFilter.tint(tint),
@@ -229,17 +239,26 @@ internal fun HomeCatalog(
         )
 
         for ((id, title, description, premium, locked, coverUrl, isCompleted, availableCount) in
-            snapshot.packs) {
+        snapshot.packs) {
             Box(
-                Modifier.fillMaxWidth().height(148.dp).clip(card).clickable {
-                    if (locked) onLockedPack() else open(DeckSource.Editorial(id))
-                }
+                Modifier
+                    .fillMaxWidth()
+                    .height(148.dp)
+                    .clip(card)
+                    .clickable {
+                        if (locked) onLockedPack() else open(DeckSource.Editorial(id))
+                    }
             ) {
-                PackCover(snapshot.covers[coverUrl], Modifier.fillMaxSize(), isCompleted)
+                PackCover(
+                    coverUrl = coverUrl,
+                    modifier = Modifier.fillMaxSize(),
+                    blurred = isCompleted
+                )
 
                 Box(
                     modifier =
-                        Modifier.fillMaxSize()
+                        Modifier
+                            .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
                                     listOf(AppTheme.colors.transparent, AppTheme.colors.posterScrim)
@@ -247,7 +266,11 @@ internal fun HomeCatalog(
                             )
                 )
 
-                Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                Column(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(14.dp)
+                ) {
                     AppText(
                         if (premium)
                             stringResource(
@@ -256,11 +279,13 @@ internal fun HomeCatalog(
                         else stringResource(R.string.home_count, availableCount),
                         color = if (premium) AppTheme.colors.gold else AppTheme.colors.onPoster,
                     )
+
                     AppText(
                         title,
                         style = AppTheme.typography.title,
                         color = AppTheme.colors.onPoster,
                     )
+
                     AppText(
                         if (isCompleted) stringResource(R.string.completed_v2) else description,
                         maxLines = 2,
@@ -270,6 +295,7 @@ internal fun HomeCatalog(
                 }
             }
         }
+
         if (snapshot.packs.isEmpty()) AppText(stringResource(R.string.empty_list))
     }
 }
@@ -277,15 +303,15 @@ internal fun HomeCatalog(
 @Composable
 fun HomeDaily(
     labels: Map<String, Int>,
-    previewPosters: Map<String, List<String?>> = emptyMap(),
+    posterUrl:  String?,
     open: (DeckSource) -> Unit,
     section: CatalogSection,
 ) {
     val title = stringResource(labels.getValue(section.key))
-    val posters = previewPosters[section.key].orEmpty()
 
     Box(
-        Modifier.width(240.dp)
+        Modifier
+            .width(240.dp)
             .height(160.dp)
             .clip(card)
             .background(AppTheme.colors.surface)
@@ -294,29 +320,39 @@ fun HomeDaily(
             }
     ) {
         Poster(
-            url = posters.firstOrNull(),
+            url = posterUrl,
             modifier = Modifier.fillMaxSize(),
             scale = ContentScale.Crop,
         )
 
         Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(AppTheme.colors.transparent, AppTheme.colors.posterScrim)
-                        )
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(AppTheme.colors.transparent, AppTheme.colors.posterScrim)
                     )
+                )
         )
 
-        Column(modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(14.dp)
+        ) {
+            Row { }
+
             AppText(
                 stringResource(R.string.home_count, section.availableCount),
                 color = AppTheme.colors.onPoster,
                 style = AppTheme.typography.caption,
             )
 
-            AppText(title, color = AppTheme.colors.onPoster, style = AppTheme.typography.title)
+            AppText(
+                text = title,
+                color = AppTheme.colors.onPoster,
+                style = AppTheme.typography.title
+            )
         }
     }
 }

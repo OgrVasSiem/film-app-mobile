@@ -1,6 +1,5 @@
 package com.example.film_app_mobile.components
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,16 +7,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
-import com.example.film_app_mobile.data.image.loadPoster
+import com.example.film_app_mobile.data.image.resolveImageUrl
 import com.example.film_app_mobile.ui.model.*
 import kotlinx.coroutines.*
 
@@ -56,20 +55,26 @@ internal fun Link(label: String, enabled: Boolean, action: () -> Unit) {
             .padding(6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        AppText(text = label, style = AppTheme.typography.button, color = AppTheme.colors.accent)
+        AppText(
+            text = label,
+            style = AppTheme.typography.button,
+            color = AppTheme.colors.accent)
     }
 }
 
 @Composable
 internal fun Poster(
-    url: String?,
+    url: String? = null,
     modifier: Modifier = Modifier.fillMaxWidth().height(180.dp),
     scale: ContentScale = ContentScale.Fit,
 ) {
     if (url != null) {
-        val bitmap by produceState<Bitmap?>(null, url) { value = loadPoster(url) }
-
-        bitmap?.let { Image(it.asImageBitmap(), null, modifier, contentScale = scale) }
+        AsyncImage(
+            model = resolveImageUrl(url),
+            contentDescription = null,
+            modifier = modifier,
+            contentScale = scale,
+        )
     } else {
         Box(modifier = Modifier.background(AppTheme.colors.backgroundSecondary).fillMaxSize())
     }

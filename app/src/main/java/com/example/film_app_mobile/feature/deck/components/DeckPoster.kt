@@ -23,21 +23,28 @@ internal fun DeckPoster(movie: Film, type: ContentType, openDetail: ((Long) -> U
     }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().clickable {
-            if (openDetail != null) openDetail(movie.id) else details = true
-        }
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable {
+                if (openDetail != null) openDetail(movie.id) else details = true
+            }
     ) {
-        Poster(url = movie.posterUrl, modifier = Modifier.fillMaxSize(), scale = ContentScale.Crop)
+        Poster(
+            url = movie.posterUrl,
+            modifier = Modifier.fillMaxSize(),
+            scale = ContentScale.Crop
+        )
 
         Column(
-            Modifier.align(Alignment.BottomCenter)
+            Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .heightIn(min = maxHeight * .225f)
                 .background(AppTheme.colors.posterScrim)
                 .padding(12.dp)
         ) {
             AppText(
-                movie.title,
+                text = movie.title,
                 style =
                     AppTheme.typography.title.copy(
                         fontSize = AppTheme.typography.title.fontSize * 2,

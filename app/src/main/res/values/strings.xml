@@ -133,7 +133,7 @@
     <string name="kp_rating">Кинопоиск · %1$.1f</string>
     <string name="kp_votes">Голосов: %1$d</string>
     <string name="episode_minutes">Эпизод · %1$d мин</string>
-    <string name="home_daily">Рекомендации для вас </string>
+    <string name="home_daily">На каждый день</string>
     <string name="home_all">Все →</string>
     <string name="home_fold">Свернуть</string>
     <string name="home_evening">Персональная подборка на вечер</string>

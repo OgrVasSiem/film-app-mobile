@@ -28,15 +28,20 @@ internal fun FolderFilmCard(
     choose: (String) -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .height(if (status == null) 206.dp else 178.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(AppTheme.colors.surface)
-                .clickable(onClick = details),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(if (status == null) 206.dp else 178.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(AppTheme.colors.surface)
+            .clickable(onClick = details),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(.35f).background(AppTheme.colors.border)) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(.35f)
+                .background(AppTheme.colors.border)
+        ) {
             Poster(
                 url = film.posterUrl,
                 modifier = Modifier.fillMaxSize(),
@@ -45,7 +50,9 @@ internal fun FolderFilmCard(
         }
 
         Column(
-            Modifier.weight(1f).padding(horizontal = 12.dp),
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             RecommendationTitle(title = film.title)
@@ -55,26 +62,38 @@ internal fun FolderFilmCard(
             AppText(
                 text =
                     listOfNotNull(
-                            film.year?.toString(),
-                            duration,
-                            film.genres.take(2).joinToString().ifBlank { null },
-                        )
+                        film.year?.toString(),
+                        duration,
+                        film.genres.take(2)
+                            .joinToString()
+                            .ifBlank { null },
+                    )
                         .joinToString(" · "),
                 style = AppTheme.typography.caption,
                 color = AppTheme.colors.textSecondary,
                 maxLines = 1,
             )
+
             film.rating?.let {
                 AppText(
                     stringResource(R.string.kp_rating, it.value),
                     style = AppTheme.typography.caption,
                 )
             }
+
             if (film.description.isNotBlank()) {
-                AppText(text = film.description, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                AppText(
+                    text = film.description,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
-            DecisionControls(enabled = !busy, exclude = status, decide = choose)
+            DecisionControls(
+                enabled = !busy,
+                exclude = status,
+                decide = choose
+            )
         }
     }
 }

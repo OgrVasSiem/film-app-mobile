@@ -1,16 +1,24 @@
 package com.example.film_app_mobile
 
 import android.app.Application
+import com.yandex.mobile.ads.common.YandexAds
 import dagger.hilt.android.HiltAndroidApp
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class ClickerApplication : Application() {
+    private val initialization = CompletableDeferred<Unit>()
+    internal val adsReady: Deferred<Unit>
+        get() = initialization
+
     override fun onCreate() {
         super.onCreate()
+        YandexAds.initialize(this) { initialization.complete(Unit) }
         CoroutineScope(Dispatchers.IO).launch {
             databaseList().filter { legacyDatabaseName.matches(it) }.forEach { deleteDatabase(it) }
             File(filesDir, "covers").deleteRecursively()

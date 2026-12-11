@@ -1,100 +1,96 @@
 <resources>
-    <string name="app_name">КиноЗавр</string>
-    <string name="tagline">Выбирайте фильмы легко и без споров</string>
-    <string name="register_tab">Регистрация</string>
-    <string name="login_tab">Вход</string>
+    <string name="app_name">Кинозавр</string>
+
+
+
     <string name="username">Логин</string>
     <string name="password">Пароль</string>
-    <string name="auth_help">Логин: 3–32 символа (a–z, 0–9, точка, дефис, подчёркивание). Пароль: 8–128 символов.</string>
-    <string name="register_action">Зарегистрироваться</string>
-    <string name="login_action">Войти  →</string>
-    <string name="hide">Скрыть</string>
-    <string name="show">Показать</string>
-    <string name="loading">Загрузка…</string>
-    <string name="packs_title">Тематические паки</string>
+
+
+    <string name="login_action">Войти</string>
+
+
+
+
     <string name="library_title">Моя библиотека</string>
     <string name="retry">Повторить</string>
-    <string name="collections">Подборки</string>
-    <string name="search_packs">Поиск тематических паков…</string>
-    <string name="premium">Премиум</string>
-    <string name="available">Доступно</string>
-    <string name="locked">Пак закрыт</string>
-    <string name="select_pack">Выбрать пак</string>
-    <string name="no_packs">Пока нет подборок</string>
-    <string name="no_results">По запросу ничего не найдено</string>
+
+
+
+
+
+
+
+
     <string name="logout">Выйти</string>
-    <string name="movie_placeholder">Кино</string>
-    <string name="completed">✓   Пак пройден</string>
-    <string name="deck_empty">Все фильмы выбраны</string>
-    <string name="open_watchlist">Открыть «Буду смотреть»</string>
-    <string name="back_to_packs">Вернуться к пакам</string>
-    <string name="reject">✕  Не буду</string>
-    <string name="accept">✓  Буду смотреть</string>
-    <string name="mark_watched">Уже посмотрел этот фильм</string>
     <string name="empty_list">Список пока пуст</string>
-    <string name="empty_hint">Выберите пак и начните свайпать фильмы.</string>
-    <string name="move">Переместить</string>
-    <string name="move_movie">Переместить фильм</string>
+
+
+
     <string name="cancel">Отмена</string>
     <string name="will_watch">Буду смотреть</string>
     <string name="wont_watch">Не буду смотреть</string>
     <string name="watched">Уже смотрел</string>
-    <string name="invalid_credentials">Войдите снова. Проверьте логин и пароль.</string>
-    <string name="login_taken">Этот логин уже занят.</string>
+    <string name="invalid_credentials">Неверный логин или пароль</string>
+    <string name="login_taken">Этот логин уже занят</string>
     <string name="invalid_input">Проверьте формат логина и пароля.</string>
     <string name="server_error">Ошибка сервера</string>
-    <string name="connection_error">Проверьте подключение к серверу и повторите попытку.</string>
+    <string name="connection_error">Проверьте подключение к серверу.</string>
     <string name="request_error">Ошибка запроса</string>
+    <string name="rate_limited">Слишком много попыток. Подождите %1$s и повторите.</string>
+    <string name="rate_limited_generic">Слишком много попыток. Подождите немного и повторите.</string>
     <string name="duration">%1$d мин</string>
     <string name="deck_progress">%1$d из %2$d</string>
     <string name="director">Режиссёр: %1$s</string>
-    <string name="cast">В ролях: %1$s</string>
-    <string name="summary">За этот просмотр добавлено в закладки: %1$d · Пропущено: %2$d</string>
+
+
     <string name="metadata_separator">" · "</string>
-    <string name="brand_icon">▶</string>
-    <string name="password_icon">⚿</string>
-    <string name="login_icon">\@</string>
-    <string name="reset_decision">Сбросить решение</string>
+
+
+
+
     <string name="profile_title">Профиль</string>
+    <string name="settings">Настройки</string>
+    <string name="password_settings_hint">Смена пароля — в настройках</string>
     <string name="dark_theme">Тёмная тема</string>
-    <string name="close_sheet">Закрыть</string>
+
     <string name="premium_active">Премиум активен</string>
     <string name="premium_inactive">Без премиума</string>
     <string name="premium_required">Для этой подборки нужен премиум-доступ.</string>
-    <string name="all_chosen">Все фильмы выбраны</string>
+
     <string name="cover_missing">Нет обложки</string>
-    <string name="cover_loading">Загрузка обложки…</string>
+
     <string name="locked_premium">🔒 Премиум</string>
     <string name="open_premium">✦ Премиум</string>
-    <string name="premium_offer">С полным доступом вы сможете открыть эту подборку и все остальные премиум-паки и смотреть карточки без рекламы.</string>
-    <string name="pack_completed">Пройден</string>
-    <string name="refresh_catalog">Обновить каталог</string>
-    <string name="refresh_deck">Обновить колоду</string>
+
+
+
+
     <string name="editorial_recommendations">Рекомендации приложения</string>
-    <string name="full_library_list">Все фильмы · %1$d</string>
+
     <string name="home_title">Главная</string>
-    <string name="single_pick">Фильм для вас</string>
-    <string name="personal_deck">Для вас</string>
-    <string name="neutral_pick">Выберите, хотите ли посмотреть</string>
-    <string name="positive_pick">Посмотреть</string>
-    <string name="pick_exhausted">Вы разобрали все доступные фильмы</string>
-    <string name="deck_selection">Добавьте первый фильм в „Буду смотреть“, и здесь появится подборка по вашим любимым жанрам</string>
-    <string name="deck_genres">Добавьте ещё один фильм в „Буду смотреть“, чтобы мы смогли подобрать похожие</string>
-    <string name="deck_ready">Доступно рекомендаций: %1$d</string>
-    <string name="deck_exhausted">Пока вы разобрали все подходящие фильмы</string>
-    <string name="open_personal">Открыть подборку</string>
-    <string name="select_movie">Выбрать фильм</string>
+
+
+
+
+
+
+
+
+
+
+
     <string name="more_items">Загрузить ещё</string>
-    <string name="pending_sync">Ожидает синхронизации</string>
-    <string name="folder_count">Фильмов: %1$d</string>
+
+
     <string name="session_decisions">Решений за сессию: %1$d</string>
-    <string name="decision_help">Сердце — хочу посмотреть, крестик — в архив, глаз — уже смотрел.</string>
+
     <string name="undo_choice">Отменить</string>
-    <string name="msg_will">Добавлено в «Буду смотреть»</string>
-    <string name="msg_skip">Перенесено в архив</string>
-    <string name="msg_seen">Отмечено как просмотренное</string>
+
+
+
     <string name="archive_n">Архив · %1$d</string>
-    <string name="see_all">Смотреть всё →</string>
+    <string name="see_all">Смотреть всё</string>
     <string name="like_gesture">НРАВИТСЯ</string>
     <string name="dislike_gesture">НЕ НРАВИТСЯ</string>
     <string name="archive_title">Архив</string>
@@ -102,7 +98,7 @@
     <string name="existing_account">У меня уже есть аккаунт</string>
     <string name="protect_profile">Защитить профиль</string>
     <string name="repeat_password">Повторите пароль</string>
-    <string name="password_rule">Пароль от 8 до 128 символов. Оба поля должны совпадать.</string>
+
     <string name="rename_login">Изменить логин</string>
     <string name="login_rules">От 3 до 32 символов: a–z, 0–9, точка, дефис и подчёркивание.</string>
     <string name="login_free">Этот логин свободен</string>
@@ -110,34 +106,200 @@
     <string name="delete_account">Удалить профиль</string>
     <string name="delete_warning">Профиль и все выборы будут удалены навсегда. Восстановить библиотеку по паролю будет невозможно.</string>
     <string name="protect_purchase">Защитите профиль перед покупкой</string>
-    <string name="check_purchase">Перейти к покупке</string>
+
     <string name="no_checkout">Оплата пока недоступна.</string>
     <string name="protected_account">Профиль защищён паролем</string>
     <string name="logout_requires_password">Для выхода нужен защищённый профиль.</string>
-    <string name="streak_badge">🔥 %1$d дн.</string>
 
-    <string name="streak_accessibility">Стрик в днях: %1$d</string>
-    <string name="films_v2">Фильмы</string>
-    <string name="series_v2">Сериалы</string>
-    <string name="for_you_v2">Для вас</string>
-    <string name="single_film_v2">Фильм для вас</string>
-    <string name="single_series_v2">Сериал для вас</string>
-    <string name="day_v2">Рекомендации дня</string>
-    <string name="week_v2">Рекомендации недели</string>
-    <string name="month_v2">Рекомендации месяца</string>
-    <string name="new_month_v2">Новинки месяца</string>
-    <string name="new_year_v2">Вышло в этом году</string>
-    <string name="completed_v2">Все фильмы выбраны</string>
-    <string name="need_selection_v2">Добавьте первую карточку в «Буду смотреть»</string>
-    <string name="need_genres_v2">Добавьте карточку с жанрами</string>
+
+    <string name="content_films">Фильмы</string>
+    <string name="content_series">Сериалы</string>
+    <string name="single_film_recommendation">Фильм для вас</string>
+    <string name="single_series_recommendation">Сериал для вас</string>
+    <string name="daily_selection">Рекомендации дня</string>
+    <string name="holiday_selection">К ближайшему празднику</string>
+    <string name="current_month_selection">Подборка текущего месяца</string>
+    <string name="pack_all_choices_made">Все фильмы выбраны</string>
+    <string name="recommendations_need_selection">Добавьте первую карточку в «Буду смотреть»</string>
     <string name="kp_rating">Кинопоиск · %1$.1f</string>
-    <string name="kp_votes">Голосов: %1$d</string>
+
     <string name="episode_minutes">Эпизод · %1$d мин</string>
     <string name="home_daily">На каждый день</string>
-    <string name="home_all">Все →</string>
-    <string name="home_fold">Свернуть</string>
-    <string name="home_evening">Персональная подборка на вечер</string>
+
+
+    <string name="home_evening">Для вас</string>
     <string name="home_pick">Рекомендация дня</string>
-    <string name="home_count">Карточек: %1$d</string>
+    <string name="home_count">%1$d фильмов • Собрано алгоритмом по вашим лайкам</string>
     <string name="no_internet">У вас не работает интернет</string>
+    <string name="daily_pick_film_tomorrow">Новый фильм появится завтра. Возвращайтесь к нам за новой рекомендацией.</string>
+    <string name="daily_pick_series_tomorrow">Новый сериал появится завтра. Возвращайтесь к нам за новой рекомендацией.</string>
+    <string name="account_creating">Создаём профиль…</string>
+    <string name="welcome_profile_note">Нажимая «Начать», вы создаёте профиль с автоматическим логином.</string>
+    <string name="login_title">Войти в профиль</string>
+    <string name="login_intro">Введите логин и пароль, чтобы открыть свою библиотеку</string>
+    <string name="login_show">Показать пароль</string>
+    <string name="login_hide">Скрыть пароль</string>
+    <string name="login_checking">Проверяем…</string>
+
+
+    <string name="profile_unprotected">Профиль без пароля</string>
+
+
+
+    <string name="profile_streak_title">Серия свайпов</string>
+
+
+    <string name="profile_premium_hint">Расширенные подборки и просмотр без рекламы</string>
+
+
+    <string name="protection_login_notice">Оставьте текущий логин или выберите новый. Позже его можно изменить в профиле.</string>
+    <string name="protection_mismatch">Пароли не совпадают</string>
+    <string name="protection_submit">Установить пароль</string>
+    <string name="protection_saving">Сохраняем…</string>
+    <string name="term_month">1 месяц</string>
+    <string name="term_quarter">3 месяца</string>
+    <string name="term_year">1 год</string>
+    <string name="term_select">Выберите срок</string>
+    <string name="buy_premium">Подключить Premium</string>
+
+
+    <string name="benefit_ads">Без рекламы</string>
+    <string name="benefit_ads_detail">Баннеры и полноэкранная реклама отключаются.</string>
+    <string name="benefit_daily">Больше фильмов каждый день</string>
+    <string name="benefit_daily_detail">До 25 фильмов и сериалов в каждой подборке.</string>
+    <string name="benefit_packs">Премиум-подборки</string>
+    <string name="benefit_packs_detail">Открываются дополнительные тематические подборки.</string>
+    <string name="protection_intro">Создайте пароль, чтобы снова войти в профиль и открыть свою библиотеку</string>
+    <string name="protection_length">8–24 символа, минимум одна латинская буква и одна цифра. Без кириллицы.</string>
+    <string name="dismiss_sheet_icon">Закрыть окно</string>
+    <string name="premium_sheet_title">Кинозавр Premium</string>
+    <string name="premium_hit">Хит</string>
+    <string name="premium_subtitle">Смотрите больше, отвлекайтесь меньше</string>
+    <string name="detail_in_library">В вашей библиотеке</string>
+    <string name="detail_year">год</string>
+    <string name="detail_runtime">длительность</string>
+    <string name="detail_stars">★ %1$.1f</string>
+    <string name="detail_premiere">Премьера · %1$s</string>
+
+    <string name="detail_director">Режиссёр</string>
+    <string name="detail_cast">В ролях</string>
+    <string name="detail_status_hint">Смена статуса доступна в полном списке библиотеки. Потяните вниз или нажмите ×, чтобы закрыть.</string>
+    <string name="empty_watchlist_hint">Свайпните вправо в подборке, чтобы сохранить первую карточку.</string>
+    <string name="empty_watched_hint">Отметьте карточку как просмотренную, и она появится здесь.</string>
+    <string name="password_installed">Пароль установлен</string>
+
+    <string name="profile_contact">Написать в поддержку</string>
+
+    <plurals name="profile_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дней</item>
+    </plurals>
+    <plurals name="rate_limit_seconds">
+        <item quantity="one">%d секунду</item>
+        <item quantity="few">%d секунды</item>
+        <item quantity="many">%d секунд</item>
+        <item quantity="other">%d секунды</item>
+    </plurals>
+    <plurals name="rate_limit_minutes">
+        <item quantity="one">%d минуту</item>
+        <item quantity="few">%d минуты</item>
+        <item quantity="many">%d минут</item>
+        <item quantity="other">%d минуты</item>
+    </plurals>
+    <string name="profile_handle">%1$s</string>
+    <string name="new_login">Новый логин</string>
+    <string name="rename_hint">Логин виден в профиле и используется для входа.</string>
+    <string name="premium_invite">Подключите подписку для всех подборок</string>
+    <string name="premium_cta_title">Откройте Premium</string>
+    <string name="purchase_cancelled">Покупка отменена</string>
+    <string name="purchase_failed">Не удалось завершить покупку</string>
+    <string name="purchase_password_required">Для покупки подписки установите пароль профиля — так аккаунт можно восстановить.</string>
+    <string name="purchase_taken">Эта подписка уже привязана к другому аккаунту. Войдите в тот аккаунт (логин и пароль), чтобы использовать Premium.</string>
+    <string name="purchase_not_found">Подписка не найдена на сервере. Повторите покупку или попробуйте позже.</string>
+    <string name="purchase_invalid">Покупка недействительна. Попробуйте ещё раз.</string>
+    <string name="purchase_product_mismatch">Товар не соответствует подписке. Попробуйте ещё раз.</string>
+    <string name="purchase_sandbox_not_allowed">Тестовые покупки недоступны в этой сборке.</string>
+    <string name="purchase_key_missing">Оплата временно недоступна. Попробуйте позже.</string>
+    <string name="purchase_provider_error">RuStore временно недоступен. Попробуйте позже.</string>
+    <!-- RuStore Pay: ID приложения в консоли (совпадает с RUSTORE_CONSOLE_APP_ID в gradle.properties). -->
+    <string name="rustore_console_app_id" translatable="false">2063801567</string>
+    <string name="rustore_scheme">kinozavr</string>
+    <string name="password_not_set">Пароль не установлен</string>
+    <string name="back_to_form">Вернуться</string>
+    <string name="privacy_title">Privacy Policy</string>
+    <string name="terms_title">Terms of Use</string>
+    <string name="nav_back">Назад</string>
+    <string name="pack_premium_label">Premium</string>
+    <string name="premium_success_title">Премиум активен! 🎉</string>
+    <string name="premium_success_body">Реклама отключена, в подборках больше фильмов, а все премиум-категории открыты. Приятного просмотра!</string>
+    <string name="premium_active_big">ПРЕМИУМ АКТИВЕН</string>
+    <string name="premium_active_subtitle">Все возможности Premium уже доступны</string>
+    <string name="premium_thanks">Спасибо, что вы с нами!</string>
+    <string name="pack_done_label">Пройдена</string>
+    <string name="day_badge">Сегодня</string>
+    <string name="holiday_badge">К празднику</string>
+    <string name="month_badge">Месяц</string>
+    <string name="daily_ready">Лучшее кино для вас</string>
+    <string name="daily_return">Возвращайтесь завтра за новыми фильмами</string>
+    <string name="holiday_subtitle">Подборка к ближайшему празднику</string>
+    <string name="month_subtitle">Подборка месяца</string>
+    <string name="personal_remaining">Осталось карточек: %1$d</string>
+    <string name="personal_countdown">Следующая подборка через %1$02d:%2$02d</string>
+    <string name="personal_empty">Пока нет подходящих рекомендаций</string>
+    <string name="personal_wait_ended">Время ожидания истекло</string>
+    <string name="choose_login_first">Выберите новый логин перед установкой пароля</string>
+    <string name="invalid_current">Неверный текущий пароль</string>
+    <string name="current_password">Текущий пароль</string>
+    <string name="new_password">Новый пароль</string>
+    <string name="change_password">Сменить пароль</string>
+    <string name="read_fully">Читать полностью</string>
+    <string name="archive_hint">Здесь появятся фильмы, которые вы решили не смотреть.</string>
+    <string name="stats_row">%1$s · %2$d</string>
+    <string name="all_genres">Все жанры</string>
+    <string name="added_desc">Сначала недавно добавленные</string>
+    <string name="added_asc">Сначала давно добавленные</string>
+    <string name="year_desc">Сначала новые</string>
+    <string name="year_asc">Сначала старые</string>
+    <string name="genre_filter">Жанр</string>
+    <string name="filter_genre_cd">Фильтр по жанру</string>
+    <string name="filter_sort_cd">Сортировка</string>
+    <string name="apply_filter">Применить</string>
+    <string name="dialog_ok">Понятно</string>
+    <string name="week_mon">Пн</string>
+    <string name="week_tue">Вт</string>
+    <string name="week_wed">Ср</string>
+    <string name="week_thu">Чт</string>
+    <string name="week_fri">Пт</string>
+    <string name="week_sat">Сб</string>
+    <string name="week_sun">Вс</string>
+    <string name="streak_week_hint"> подряд — вот ваша активность на этой неделе.</string>
+    <string name="exhausted_title">Подборка пройдена!</string>
+    <string name="exhausted_body">Все карточки здесь уже разобраны. Новые появятся по расписанию — а пока загляните в другие подборки или свою библиотеку.</string>
+    <string name="detail_expand">Развернуть описание</string>
+    <string name="detail_collapse">Свернуть описание</string>
+    <string name="detail_status">Ваш статус</string>
+    <string name="onboarding_title">Обучение</string>
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="onboarding_step1_title">Свайп вправо</string>
+    <string name="onboarding_step1_text">Попробуйте свайп вправо — «Буду смотреть». Учебные карточки не сохраняются.</string>
+    <string name="onboarding_step2_title">Свайп влево</string>
+    <string name="onboarding_step2_text">Попробуйте свайп влево — в подборках он отправляет карточку в архив.</string>
+    <string name="onboarding_step3_title">Свайп вниз</string>
+    <string name="onboarding_step3_text">Попробуйте свайп вниз — «Уже смотрел».</string>
+    <string name="onboarding_wrong">Не то направление — попробуйте ещё раз</string>
+    <string name="daily_return_series">Возвращайтесь завтра за новыми сериалами</string>
+    <string name="daily_ready_series">Лучшие сериалы для вас</string>
+    <string name="archive_series_hint">Здесь появятся сериалы, которые вы решили не смотреть.</string>
+    <string name="price_loading">Загрузка…</string>
+    <string name="price_missing">Цена недоступна</string>
+    <string name="rename_unchanged">Смените логин, чтобы сохранить изменения</string>
+    <string name="welcome_headline">Что посмотреть сегодня?</string>
+    <string name="welcome_discover">Найди кино под настроение</string>
+    <string name="welcome_discover_body">Открывай подборки фильмов и сериалов на вечер.</string>
+    <string name="welcome_choose">Выбирай одним свайпом</string>
+    <string name="welcome_choose_body">Вправо — хочу посмотреть. Влево — пропустить.</string>
+    <string name="welcome_save">Собери свою библиотеку</string>
+    <string name="welcome_save_body">Возвращайся к планам и отмечай, что уже посмотрел.</string>
 </resources>

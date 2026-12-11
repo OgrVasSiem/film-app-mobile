@@ -1,0 +1,19 @@
+package com.example.film_app_mobile.feature.home.botomSheets
+
+import androidx.compose.runtime.Composable
+import com.example.film_app_mobile.core.models.ContentType
+import com.example.film_app_mobile.core.network.dto.FilmDto
+import com.example.film_app_mobile.data.mapper.ui
+import com.example.film_app_mobile.feature.library.botomSheets.FilmDetailSheet
+
+@Composable
+internal fun HomeFilmSheet(
+    type: ContentType,
+    film: FilmDto?,
+    decide: (Long, String) -> Unit = { _, _ -> },
+    dismiss: () -> Unit,
+) {
+    film?.let {
+        FilmDetailSheet(it.ui(), type, dismiss = dismiss) { target -> decide(it.id, target) }
+    }
+}

@@ -2,14 +2,14 @@ package com.example.film_app_mobile.core.network
 
 import com.example.film_app_mobile.core.network.model.ApiError
 import com.example.film_app_mobile.core.network.model.ApiResult
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLHandshakeException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
-import javax.net.ssl.SSLHandshakeException
 
 class ApiExecutorTest {
     private val executor = ApiExecutor(Json { ignoreUnknownKeys = true })

@@ -14,4 +14,7 @@ internal fun FilmDto.ui() =
         actors = actors,
         durationMinutes = durationMinutes,
         genres = genres,
+        rating = rating?.value,
+        ratingSource = rating?.source,
+        premiere = premiereDate,
     )

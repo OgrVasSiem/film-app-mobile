@@ -23,27 +23,24 @@ import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
 
 @Composable
-internal fun ContentTypeSwitch(
-    type: ContentType,
-    switch: (ContentType) -> Unit
-) {
+internal fun ContentTypeSwitch(type: ContentType, switch: (ContentType) -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-            .background(AppTheme.colors.surface, RoundedCornerShape(50))
-            .padding(8.dp)
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(vertical = 8.dp)
+                .background(AppTheme.colors.surface, RoundedCornerShape(50))
+                .padding(8.dp)
     ) {
         for (option in ContentType.entries) {
             val active = option == type
             val color = if (active) AppTheme.colors.onAccent else AppTheme.colors.textSecondary
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(50))
-                    .background(if (active) AppTheme.colors.accent else AppTheme.colors.surface)
-                    .selectable(active, role = Role.Tab) { switch(option) }
-                    .height(44.dp),
+                modifier =
+                    Modifier.weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (active) AppTheme.colors.accent else AppTheme.colors.surface)
+                        .selectable(active, role = Role.Tab) { switch(option) }
+                        .height(44.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -51,7 +48,7 @@ internal fun ContentTypeSwitch(
                     painter = painterResource(option.icon),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = color
+                    tint = color,
                 )
 
                 AppText(

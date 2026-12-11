@@ -10,7 +10,11 @@ sealed interface Page : NavKey {
 
     @Serializable data object Home : Page
 
+    @Serializable data object Premium : Page
+
     @Serializable data object Profile : Page
+
+    @Serializable data object Settings : Page
 
     @Serializable data object Library : Page
 

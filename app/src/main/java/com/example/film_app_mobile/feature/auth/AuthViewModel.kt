@@ -39,5 +39,8 @@ class AuthViewModel @Inject constructor(private val authRepository: AuthReposito
     fun begin() = request.run { authRepository.begin() }
 
     fun submit() =
-        request.run { authRepository.signIn(viewState.value.login, viewState.value.password) }
+        request.run {
+            authRepository.signIn(viewState.value.login, viewState.value.password)
+            _viewState.update { AuthState(request = it.request) }
+        }
 }

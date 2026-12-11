@@ -29,22 +29,6 @@ internal fun metadata(movie: Film, type: ContentType = ContentType.FILM) =
         .joinToString(stringResource(R.string.metadata_separator))
 
 @Composable
-internal fun MovieArt(movie: Film) {
-
-    Box(
-        Modifier.fillMaxSize().background(AppTheme.colors.border),
-        contentAlignment = Alignment.Center,
-    ) {
-        AppText(
-            text = stringResource(R.string.movie_placeholder),
-            color = AppTheme.colors.textSecondary,
-        )
-
-        Poster(url = movie.posterUrl)
-    }
-}
-
-@Composable
 internal fun Link(label: String, enabled: Boolean, action: () -> Unit) {
     Box(
         Modifier.fillMaxWidth()
@@ -55,10 +39,7 @@ internal fun Link(label: String, enabled: Boolean, action: () -> Unit) {
             .padding(6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        AppText(
-            text = label,
-            style = AppTheme.typography.button,
-            color = AppTheme.colors.accent)
+        AppText(text = label, style = AppTheme.typography.button, color = AppTheme.colors.accent)
     }
 }
 
@@ -69,11 +50,15 @@ internal fun Poster(
     scale: ContentScale = ContentScale.Fit,
 ) {
     if (url != null) {
-        AsyncImage(
+        coil3.compose.SubcomposeAsyncImage(
             model = resolveImageUrl(url),
             contentDescription = null,
             modifier = modifier,
             contentScale = scale,
+            loading = { ContentSlot(Modifier.matchParentSize()) },
+            error = {
+                Box(Modifier.fillMaxSize().background(AppTheme.colors.backgroundSecondary))
+            },
         )
     } else {
         Box(modifier = Modifier.background(AppTheme.colors.backgroundSecondary).fillMaxSize())

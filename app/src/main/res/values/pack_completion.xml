@@ -1,0 +1,6 @@
+<resources>
+    <string name="finished_pack">Подборка пройдена</string>
+    <string name="pack_session_results">Ваши решения за этот просмотр</string>
+    <string name="pack_result_count">%1$s · %2$d</string>
+    <string name="pack_go_home">На главную</string>
+</resources>

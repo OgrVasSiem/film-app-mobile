@@ -7,16 +7,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.*
 import androidx.compose.ui.unit.dp
 import com.example.film_app_mobile.R
-import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
-import com.example.film_app_mobile.ui.model.Film
-import kotlinx.coroutines.delay
-
-internal data class SavedChoice(val film: Film, val status: String)
 
 @Composable
 internal fun DecisionControls(

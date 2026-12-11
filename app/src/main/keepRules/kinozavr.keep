@@ -1,0 +1,27 @@
+# R8 keep rules (AGP 9: папка src/main/keepRules, фильтр **/*.keep).
+# Дефолтные правила proguard-android-optimize включены через keepRules.includeDefault.
+
+# --- Yandex Mobile Ads SDK: reflection и WebView JS-мосты ---
+-keep class com.yandex.mobile.ads.** { *; }
+-dontwarn com.yandex.mobile.ads.**
+
+# --- kotlinx.serialization: DTO, навигационные ключи и модели ---
+# Сгенерированные сериализаторы должны survive shrinking/obfuscation.
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+
+-keep,includedescriptorclasses class com.example.film_app_mobile.**$$serializer { *; }
+-keepclassmembers class com.example.film_app_mobile.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.example.film_app_mobile.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclassmembers class com.example.film_app_mobile.** {
+    @kotlinx.serialization.SerialName <fields>;
+}
+
+# --- Retrofit сервис-интерфейсы создаются через Proxy ---
+-keepclassmembers,allowshrinking,allowobfuscation interface com.example.film_app_mobile.core.network.api.** {
+    @retrofit2.http.* <methods>;
+}

@@ -12,6 +12,8 @@ data class ProfileDto(
     val adsEnabled: Boolean,
     val passwordProtected: Boolean,
     val streakDays: Int,
+    val loginChangeRequired: Boolean = false,
+    val activeDays: List<String> = emptyList(),
 )
 
 @Serializable data class LoginAvailability(val login: String, val available: Boolean)

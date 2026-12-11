@@ -1,6 +1,7 @@
 package com.example.film_app_mobile.data.session
 
 import android.content.Context
+import com.example.film_app_mobile.core.resources.russianQuantity
 import androidx.core.content.edit
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.core.dataStore.PremiumDataStore
@@ -19,6 +20,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.HttpException
 
 enum class SessionMode {
@@ -32,9 +36,9 @@ enum class SessionMode {
 class AccountSession
 @Inject
 constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     private val profileApi: ProfileApi,
-    @Named("serverNamespace") private val namespace: String = "",
+    @Named("serverNamespace") internal val namespace: String = "",
     private val premiumStore: PremiumDataStore = PremiumDataStore(context),
 ) {
     private val prefs = context.getSharedPreferences("film_session$namespace", Context.MODE_PRIVATE)
@@ -56,6 +60,8 @@ constructor(
                 .orEmpty()
 
     private val activeOwner = MutableStateFlow(cachedOwner.takeIf { signedIn && it >= 0 })
+
+    internal val owner = activeOwner.asStateFlow()
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val premium =
@@ -87,6 +93,17 @@ constructor(
         MutableStateFlow(if (token.isEmpty()) SessionMode.Guest else SessionMode.Restoring)
     val session = mode.asStateFlow()
 
+    val onboardingPending: Boolean
+        get() = signedIn && prefs.getBoolean("onboarding_pending", false)
+
+    fun markOnboardingPending() {
+        prefs.edit { putBoolean("onboarding_pending", true) }
+    }
+
+    fun completeOnboarding() {
+        prefs.edit { putBoolean("onboarding_pending", false) }
+    }
+
     suspend fun restore() {
         if (mode.value !in listOf(SessionMode.Restoring, SessionMode.Retry)) return
         mode.value = SessionMode.Restoring
@@ -94,6 +111,7 @@ constructor(
             operation {
                 val profile = profileApi.profile(auth)
                 saveProfile(profile)
+                contentStore.migrate(profile.id)
                 check(prefs.edit().putLong("account_id", profile.id).commit())
                 activeOwner.value = profile.id
                 mode.value = SessionMode.Server
@@ -118,6 +136,8 @@ constructor(
                 block()
             } catch (e: HttpException) {
                 if (e.code() == 401) endSession()
+                // 429 keeps the session alive: the token is still valid, only the rate limit hit.
+                if (e.code() == 429) throw rateLimited(e)
                 throw RequestFailure(
                     when (e.code()) {
                         401 -> R.string.invalid_credentials
@@ -127,6 +147,7 @@ constructor(
                         else -> R.string.server_error
                     },
                     e,
+                    code = serverErrorCode(e),
                 )
             } catch (e: RequestFailure) {
                 throw e
@@ -136,6 +157,35 @@ constructor(
         }
     }
 
+    private fun serverErrorCode(e: HttpException): String? =
+        runCatching {
+                val body = e.response()?.errorBody()?.string() ?: return@runCatching null
+                kotlinx.serialization.json.Json.parseToJsonElement(body)
+                    .jsonObject["code"]
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+            }
+            .getOrNull()
+
+    private fun rateLimited(e: HttpException): RequestFailure {
+        val seconds = e.response()?.headers()?.get("Retry-After")?.trim()?.toLongOrNull()
+        val wait =
+            when {
+                seconds == null || seconds <= 0 -> null
+                seconds < 60 ->
+                    context.russianQuantity(R.plurals.rate_limit_seconds, seconds.toInt())
+                else -> {
+                    val minutes = ((seconds + 59) / 60).toInt()
+                    context.russianQuantity(R.plurals.rate_limit_minutes, minutes)
+                }
+            }
+        return RequestFailure(
+            R.string.rate_limited_generic,
+            e,
+            wait?.let { context.getString(R.string.rate_limited, it) },
+        )
+    }
+
     // Existing installations have a token but no locally stored account ID.
     internal val cachedOwner
         get() = prefs.getLong("account_id", -1)
@@ -143,7 +193,10 @@ constructor(
     internal val signedIn
         get() = token.isNotEmpty()
 
+    private val contentStore by lazy { com.example.film_app_mobile.core.dataStore.ContentTypeDataStore(context, this) }
+
     internal suspend fun start(result: SessionDto) {
+        contentStore.migrate(null)
         saveProfile(result.account)
         check(
             prefs

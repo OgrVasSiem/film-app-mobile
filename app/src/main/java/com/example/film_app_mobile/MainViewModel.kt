@@ -20,6 +20,7 @@ constructor(
     private val profiles: com.example.film_app_mobile.data.repository.ProfileRepository,
     connection: com.example.film_app_mobile.data.session.InternetConnection,
     private val themeStore: ThemeDataStore,
+    private val billing: com.example.film_app_mobile.data.billing.RuStoreBilling,
 ) : ViewModel() {
     val internetAvailable =
         connection.available.stateIn(
@@ -48,6 +49,7 @@ constructor(
             account.session.collectLatest { mode ->
                 if (mode != com.example.film_app_mobile.data.session.SessionMode.Server)
                     return@collectLatest
+                verifySubscription()
                 while (true) {
                     try {
                         profiles.fresh()
@@ -57,6 +59,16 @@ constructor(
                     kotlinx.coroutines.delay(60_000)
                 }
             }
+        }
+    }
+
+    private suspend fun verifySubscription() {
+        if (!billing.configured || account.profileChanges.value?.passwordProtected != true) return
+        val sub = billing.activeSubscription() ?: return
+        try {
+            profiles.syncSubscription(sub.purchaseId, sub.productId, sub.expirationMillis, sub.sandbox)
+        } catch (_: com.example.film_app_mobile.data.error.RequestFailure) {
+            // The next profile refresh will read the server's entitlement.
         }
     }
 }

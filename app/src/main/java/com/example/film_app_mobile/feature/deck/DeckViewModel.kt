@@ -23,9 +23,6 @@ constructor(
     private val contentTypeStore: ContentTypeDataStore,
 ) : ViewModel() {
 
-    val changes
-        get() = repo.changes
-
     private val _viewState = MutableStateFlow(DeckState())
     val viewState: StateFlow<DeckState> = _viewState.asStateFlow()
     val request =
@@ -42,92 +39,82 @@ constructor(
         }
     }
 
-    fun horizontalProgress(value: Float) {
-        _viewState.update { it.copy(horizontalProgress = value) }
-    }
-
-    fun downwardProgress(value: Float) {
-        _viewState.update { it.copy(downwardProgress = value) }
-    }
-
-    private var detail: FilmDto?
-        get() = viewState.value.detail
-        set(value) {
-            _viewState.update { it.copy(detail = value) }
-        }
-
     fun dismissDetails() {
-        detail = null
+        _viewState.update { it.copy(detail = null) }
     }
 
-    fun details(type: ContentType, id: Long) = request.run { detail = repo.card(type, id) }
-
-    private var cards: List<FilmDto>
-        get() = viewState.value.cards
-        set(value) {
-            _viewState.update { it.copy(cards = value) }
-        }
-
-    private var cursor: String?
-        get() = viewState.value.cursor
-        set(value) {
-            _viewState.update { it.copy(cursor = value) }
-        }
-
-    private var sessionDecisions: Int
-        get() = viewState.value.sessionDecisions
-        set(value) {
-            _viewState.update { it.copy(sessionDecisions = value) }
-        }
-
-    private var undo: Long?
-        get() = viewState.value.undo
-        set(value) {
-            _viewState.update { it.copy(undo = value) }
-        }
-
-    private var catalog: CatalogDto?
-        get() = viewState.value.catalog
-        set(value) {
-            _viewState.update { it.copy(catalog = value) }
-        }
-
-    private var deckState: String?
-        get() = viewState.value.deckState
-        set(value) {
-            _viewState.update { it.copy(deckState = value) }
-        }
+    fun details(type: ContentType, id: Long) = request.run(autoRetry = true) {
+        val film = repo.card(type, id)
+        _viewState.update { it.copy(detail = film) }
+    }
 
     fun load(type: ContentType, deck: DeckSource) {
-        if (viewState.value.contentType != type) return
-        request.run { refresh(type, deck) }
+        if (viewState.value.contentType != type || viewState.value.completed) return
+        request.run(autoRetry = true, minLoadingMillis = if (viewState.value.cards.isEmpty()) 600L else 0L) { refresh(type, deck) }
     }
 
     private suspend fun refresh(type: ContentType, deck: DeckSource) {
-        if (deck is DeckSource.Editorial) catalog = repo.catalog(type)
-        if (deck is DeckSource.Periodic) catalog = repo.catalog(type)
-        page(type, deck, null)
+        if (deck == DeckSource.Personal) {
+            syncPersonal(type, restart = true)
+        } else {
+            val response = repo.catalog(type)
+            val remaining = when (deck) {
+                is DeckSource.Periodic ->
+                    response.sections.find { it.key == deck.period.name }?.availableCount
+                is DeckSource.Editorial ->
+                    response.packs.find { it.id == deck.packId }?.availableCount
+                DeckSource.Personal -> null
+            }
+            _viewState.update {
+                it.copy(
+                    catalog = response,
+                    openingCount = it.openingCount ?: remaining?.takeIf { count -> count > 0 },
+                )
+            }
+            page(type, deck, null)
+        }
+    }
+
+    private suspend fun syncPersonal(type: ContentType, restart: Boolean) {
+        val response = repo.catalog(type)
+        val section = response.sections.firstOrNull { it.key == "FOR_YOU" }
+        if (section?.state != "READY" || section.availableCount <= 0) {
+            _viewState.update {
+                it.copy(
+                    catalog = response,
+                    cards = emptyList(),
+                    cursor = null,
+                    deckState = section?.state,
+                )
+            }
+            return
+        }
+        _viewState.update { it.copy(catalog = response) }
+        if (restart || viewState.value.cards.isEmpty()) {
+            val after = if (restart) null else viewState.value.cursor
+            page(type, DeckSource.Personal, after)
+            if (after != null && viewState.value.cards.isEmpty()) page(type, DeckSource.Personal, null)
+        }
     }
 
     fun more(type: ContentType, deck: DeckSource) =
-        request.run { cursor?.let { page(type, deck, it) } }
+        request.run(autoRetry = true) { viewState.value.cursor?.let { page(type, deck, it) } }
 
     private suspend fun page(type: ContentType, deck: DeckSource, after: String?) {
         val result =
             try {
-                repo.page(type, repo.deckPath(deck), null, after, cards)
+                repo.page(type, repo.deckPath(deck), null, after, viewState.value.cards)
             } catch (e: com.example.film_app_mobile.data.error.RequestFailure) {
                 if (e.messageId == com.example.film_app_mobile.R.string.premium_required) {
-                    cards = emptyList()
-                    cursor = null
+                    _viewState.update { it.copy(cards = emptyList(), cursor = null) }
                     profiles.fresh()
                     repo.catalog(type)
                 }
                 throw e
             }
-        cards = result.items
-        cursor = result.nextCursor
-        deckState = result.state
+        _viewState.update {
+            it.copy(cards = result.items, cursor = result.nextCursor, deckState = result.state)
+        }
     }
 
     fun choose(
@@ -144,17 +131,28 @@ constructor(
                 reject()
                 throw e
             }
-            cards = cards.filterNot { it.id == id }
-            sessionDecisions =
-                if (target == null) (sessionDecisions - 1).coerceAtLeast(0)
-                else sessionDecisions + 1
-            undo = if (target == null) null else id
+            _viewState.update { state ->
+                state.copy(
+                    cards = state.cards.filterNot { it.id == id },
+                    undo = if (target == null) null else id,
+                    decisions =
+                        if (target == null) state.decisions - id
+                        else state.decisions + (id to target),
+                )
+            }
             request.continueWith {
-                if (target == null) refresh(type, deck)
+                if (deck == DeckSource.Personal) {
+                    syncPersonal(type, restart = target == null)
+                    if (target != null && viewState.value.personalSection?.state == "EXHAUSTED")
+                        _viewState.update { it.copy(completed = true) }
+                } else if (target == null) refresh(type, deck)
                 else {
-                    catalog = repo.catalog(type)
-                    if (cards.isEmpty() && cursor != null) page(type, deck, cursor)
+                    while (viewState.value.cards.isEmpty() && viewState.value.cursor != null) page(type, deck, viewState.value.cursor)
+                    if (viewState.value.cards.isEmpty()) {
+                        _viewState.update { it.copy(completed = true) }
+                    }
                 }
             }
         }
+
 }

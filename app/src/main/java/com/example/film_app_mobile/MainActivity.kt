@@ -1,5 +1,6 @@
 package com.example.film_app_mobile
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.film_app_mobile.core.dataStore.AppThemeMode
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
+import com.example.film_app_mobile.data.billing.RuStoreBilling
 import com.example.film_app_mobile.data.session.AccountSession
 import com.example.film_app_mobile.data.session.SessionMode
 import com.example.film_app_mobile.navigation.MovieApp
@@ -29,11 +31,18 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var account: AccountSession
+    @Inject lateinit var billing: RuStoreBilling
 
     private val viewModel: MainViewModel by viewModels()
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        billing.handleIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        billing.handleIntent(intent)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.observeAccountWhileVisible() }
@@ -63,29 +72,36 @@ class MainActivity : ComponentActivity() {
                 }
                 val connected by viewModel.internetAvailable.collectAsStateWithLifecycle()
                 val session by account.session.collectAsStateWithLifecycle()
-                when (connected) {
-                    false -> com.example.film_app_mobile.components.OfflineBanner()
-                    null -> com.example.film_app_mobile.components.InitialLoading()
-                    true ->
-                        when (session) {
-                            SessionMode.Restoring ->
-                                com.example.film_app_mobile.components.InitialLoading()
-                            SessionMode.Retry ->
-                                androidx.compose.foundation.layout.Box(
-                                    androidx.compose.ui.Modifier.fillMaxSize().safeDrawingPadding(),
-                                    contentAlignment = androidx.compose.ui.Alignment.Center,
-                                ) {
-                                    com.example.film_app_mobile.core.designsystem.component.Action(
-                                        getString(R.string.connection_error) +
-                                            " · " +
-                                            getString(R.string.retry),
-                                        true,
-                                        viewModel::restore,
-                                    )
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(com.example.film_app_mobile.components.LocalOffline provides (connected == false)) {
+                    when (session) {
+                        SessionMode.Restoring ->
+                            com.example.film_app_mobile.feature.home.HomePreview()
+                        SessionMode.Retry -> com.example.film_app_mobile.feature.home.HomePreview()
+                        SessionMode.Server -> {
+                            val profile by account.profileChanges.collectAsStateWithLifecycle()
+                            var onboardingDone by
+                                remember(session) { mutableStateOf(!account.onboardingPending) }
+                            if (onboardingDone)
+                                MovieApp(
+                                    true,
+                                    profile?.let { it.adsEnabled && !it.premium } == true,
+                                )
+                            else
+                                com.example.film_app_mobile.feature.onboarding.OnboardingRoute {
+                                    account.completeOnboarding()
+                                    onboardingDone = true
                                 }
-                            SessionMode.Server -> MovieApp(true)
-                            SessionMode.Guest -> MovieApp(false)
                         }
+                        SessionMode.Guest -> MovieApp(false)
+                    }
+                    }
+                    com.example.film_app_mobile.components.ConnectionBadge(
+                        visible = connected == false || session == SessionMode.Retry,
+                        retry = viewModel::restore.takeIf { connected == true && session == SessionMode.Retry },
+                        message = if (connected == false) R.string.no_internet else R.string.connection_error,
+                        hasTopBar = session != SessionMode.Guest,
+                    )
                 }
             }
         }

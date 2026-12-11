@@ -31,29 +31,29 @@ fun appTypography(fontFamily: FontFamily = FontFamily.Default) =
             TextStyle(
                 fontFamily = fontFamily,
                 fontWeight = FontWeight.Normal,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
             ),
         caption =
             TextStyle(
                 fontFamily = fontFamily,
                 fontWeight = FontWeight.Normal,
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
             ),
         navigation =
             TextStyle(
                 fontFamily = fontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 lineHeight = 14.sp,
             ),
         synopsis =
             TextStyle(
                 fontFamily = fontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
             ),
         accountTitle =
             TextStyle(
@@ -62,12 +62,7 @@ fun appTypography(fontFamily: FontFamily = FontFamily.Default) =
                 fontSize = 26.sp,
                 lineHeight = 32.sp,
             ),
-        streak =
-            TextStyle(
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                lineHeight = 24.sp,
-            ),
+        streak = TextStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 24.sp),
         button =
             TextStyle(
                 fontFamily = fontFamily,

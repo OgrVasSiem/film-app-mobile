@@ -19,17 +19,19 @@ data class FilmPageDto(
     val state: String? = null,
 )
 
-@Serializable
-data class RecommendationSummary(val deckState: String, val availableCount: Long)
+@Serializable data class RecommendationSummary(val deckState: String, val availableCount: Long)
 
 @Serializable
-data class FilmPick(val film: FilmDto?, val source: String)
+data class FilmPick(
+    val film: FilmDto?,
+    val source: String,
+    val completedToday: Boolean = false,
+    val nextRefreshAt: String? = null,
+)
 
-@Serializable
-data class Overview(val sections: Map<String, Section>)
+@Serializable data class Overview(val sections: Map<String, Section>)
 
-@Serializable
-data class Section(val totalCount: Long, val items: List<FilmDto>)
+@Serializable data class Section(val totalCount: Long, val items: List<FilmDto>)
 
 @Serializable
 data class CatalogSection(
@@ -38,5 +40,6 @@ data class CatalogSection(
     val availableCount: Long,
     val nextRefreshAt: String? = null,
     val periodStart: String? = null,
-    val coverUrl: String? = null
+    val title: String? = null,
+    val coverUrl: String? = null,
 )

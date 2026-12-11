@@ -7,7 +7,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.film_app_mobile.core.dataStore.ContentTypeDataStore
 import com.example.film_app_mobile.core.dataStore.ThemeDataStore
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.network.*
@@ -18,8 +17,9 @@ import com.example.film_app_mobile.data.repository.*
 import com.example.film_app_mobile.data.repository.SectionRepository
 import com.example.film_app_mobile.data.session.*
 import com.example.film_app_mobile.feature.auth.*
-import com.example.film_app_mobile.feature.home.HomeViewModel
-import com.example.film_app_mobile.feature.home.bottomSheets.PremiumOfferSheet
+import com.example.film_app_mobile.feature.premium.PremiumRoute
+import com.example.film_app_mobile.feature.premium.PremiumViewModel
+import com.example.film_app_mobile.feature.settings.*
 import com.example.film_app_mobile.feature.profile.*
 import java.io.File
 import java.util.UUID
@@ -37,6 +37,7 @@ class AccountJourneyTest {
     private lateinit var account: AccountSession
     private lateinit var auth: AuthRepository
     private lateinit var profiles: ProfileRepository
+    private lateinit var settingsVm: SettingsViewModel
     private lateinit var profileVm: ProfileViewModel
     private val stack by lazy { NetworkStack(NetworkConfig(BuildConfig.API_BASE_URL, true)) }
     private val network
@@ -44,7 +45,7 @@ class AccountJourneyTest {
 
     private val profileApi by lazy { network.create(ProfileApi::class.java) }
     private val authApi by lazy { network.create(AuthApi::class.java) }
-    private val library by lazy { network.create(LibraryApi::class.java) }
+    private val sectionApi by lazy { network.create(SectionApi::class.java) }
     private val fixture
         get() = File(context.noBackupFilesDir, "account-journey")
 
@@ -56,28 +57,40 @@ class AccountJourneyTest {
         account = AccountSession(context, profileApi, namespace)
         auth = AuthRepository(account, authApi)
         profiles = ProfileRepository(account, profileApi)
-        profileVm = ProfileViewModel(profiles, auth, ThemeDataStore(context))
+        settingsVm = SettingsViewModel(profiles, ThemeDataStore(context))
+        profileVm =
+            ProfileViewModel(
+                profiles,
+                auth,
+
+                SectionRepository(account, stack),
+                com.example.film_app_mobile.core.dataStore.ContentTypeDataStore(context, account),
+            )
     }
 
     private fun render(premium: Boolean = false) {
         val authVm = AuthViewModel(auth)
-        val homeVm =
+        val premiumVm =
             if (premium)
-                HomeViewModel(
-                    SectionRepository(account, stack),
+                PremiumViewModel(
                     profiles,
-                    ContentTypeDataStore(context),
+                    androidx.lifecycle.SavedStateHandle(),
+                    object : com.example.film_app_mobile.data.billing.RuStoreBilling(compose.activity) {
+                        override val configured = false
+                    },
                 )
             else null
         compose.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 AppTheme {
                     val mode by account.session.collectAsState()
-                    if (mode == SessionMode.Guest) AuthRoute(authVm)
-                    else if (homeVm != null) {
-                        val homeState by homeVm.viewState.collectAsState()
-                        PremiumOfferSheet(homeState, homeVm)
-                    } else ProfileRoute(profileVm)
+                    var settings by remember { mutableStateOf(false) }
+                    when {
+                        mode == SessionMode.Guest -> AuthRoute(authVm)
+                        premiumVm != null -> PremiumRoute(back = {}, viewModel = premiumVm)
+                        settings -> SettingsRoute(settingsVm, back = { settings = false })
+                        else -> ProfileRoute(profileVm, openSettings = { settings = true })
+                    }
                 }
             }
         }
@@ -93,7 +106,8 @@ class AccountJourneyTest {
 
     private fun click(id: Int) {
         waitFor(id)
-        compose.onAllNodesWithText(label(id)).onLast().performClick()
+        compose.onAllNodesWithText(label(id)).onLast().assertIsEnabled()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
     }
 
     private fun input(id: Int, text: String) =
@@ -110,19 +124,21 @@ class AccountJourneyTest {
         compose.onNodeWithText(label(R.string.logout)).assertDoesNotExist()
         val other = runBlocking { authApi.start() }
         try {
-            compose.onNodeWithContentDescription(label(R.string.rename_login)).performClick()
+            click(R.string.protect_profile)
             input(R.string.username, other.account.login)
             waitFor(R.string.login_taken)
-            click(R.string.save_changes)
-            compose.waitUntil(10000) { profileVm.request.status.error == R.string.login_taken }
-            click(R.string.cancel)
+            compose.onNodeWithText(label(R.string.protection_submit)).assertIsNotEnabled()
+            compose.onNodeWithContentDescription(label(R.string.dismiss_sheet_icon)).performClick()
         } finally {
             runBlocking { profileApi.delete("Bearer " + other.token, mapOf("confirmed" to true)) }
         }
         val film = runBlocking {
-            val packs = network.create(PacksApi::class.java)
-            val pack = packs.catalog(account.auth, null).body()!!.packs.first { !it.locked }
-            packs.page(account.auth, pack.id, 10, null).items.first().ui()
+            val pack = sectionApi.catalog("films", account.auth).packs.first { !it.locked }
+            sectionApi
+                .page("films/packs/${pack.id}/films/page", account.auth, 10, null, null)
+                .items
+                .first()
+                .ui()
         }
         val decisions = SectionRepository(account, stack)
         val saved = kotlinx.coroutines.CompletableDeferred<Unit>()
@@ -153,23 +169,20 @@ class AccountJourneyTest {
         compose.onNodeWithTag("journey-card").performTouchInput { swipeRight() }
         compose.waitUntil(15000) { saved.isCompleted }
         runBlocking { saved.await() }
-        val password = UUID.randomUUID().toString()
+        val password = "A2" + UUID.randomUUID().toString().take(18)
         render(premium = true)
-        click(R.string.check_purchase)
+        click(R.string.buy_premium)
         waitFor(R.string.protect_purchase)
-        input(R.string.password, password)
-        input(R.string.repeat_password, password)
-        click(R.string.save_changes)
-        waitFor(R.string.no_checkout)
-        val updated = runBlocking { profiles.protect(UUID.randomUUID().toString()) }
-        assertTrue(updated.passwordProtected && !updated.premium)
         val newLogin = "journey-" + UUID.randomUUID().toString().take(12)
-        render()
-        compose.onNodeWithContentDescription(label(R.string.rename_login)).performClick()
         input(R.string.username, newLogin.uppercase())
         waitFor(R.string.login_free)
-        click(R.string.save_changes)
-        compose.waitUntil(15000) { profileVm.viewState.value.profile?.login == newLogin }
+        input(R.string.password, password)
+        input(R.string.repeat_password, password)
+        click(R.string.protection_submit)
+        waitFor(R.string.no_checkout)
+        val updated = runBlocking { profiles.fresh() }
+        assertTrue(updated.passwordProtected && !updated.premium)
+        assertEquals(newLogin, updated.login)
         fixture.writeText(listOf(newLogin, password, film.id.toString()).joinToString("\n"))
     }
 
@@ -180,11 +193,16 @@ class AccountJourneyTest {
         assertEquals(SessionMode.Server, account.session.value)
         val data = fixture.readLines()
         assertTrue(profiles.fresh().login == data[0])
-        assertTrue(library.library(account.auth, "WILL_WATCH").any { it.id == data[2].toLong() })
+        assertTrue(
+            sectionApi.page("films/library/page", account.auth, 10, null, "WILL_WATCH").items.any {
+                it.id == data[2].toLong()
+            }
+        )
     }
 
     @Test
     fun secondDevice() {
+        runBlocking { account.endSession() }
         check(account.session.value == SessionMode.Guest)
         val data = fixture.readLines()
         render()
@@ -195,12 +213,16 @@ class AccountJourneyTest {
         waitFor(R.string.protected_account)
         assertTrue(
             runBlocking {
-                library.library(account.auth, "WILL_WATCH").any { it.id == data[2].toLong() }
+                sectionApi
+                    .page("films/library/page", account.auth, 10, null, "WILL_WATCH")
+                    .items
+                    .any { it.id == data[2].toLong() }
             }
         )
         click(R.string.logout)
+        compose.waitUntil(10000) { account.session.value == SessionMode.Guest }
         waitFor(R.string.account_start)
-        fixture.delete()
+        runBlocking { auth.signIn(data[0], data[1]) }
     }
 
     @Test
@@ -210,6 +232,8 @@ class AccountJourneyTest {
         val id = account.cachedOwner
         check(profilesLogin() == data[0])
         render()
+        compose.onNodeWithContentDescription(label(R.string.settings)).performClick()
+        compose.onNodeWithText(label(R.string.delete_account)).performScrollTo()
         click(R.string.delete_account)
         waitFor(R.string.delete_warning)
         click(R.string.delete_account)

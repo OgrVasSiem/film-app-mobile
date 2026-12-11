@@ -9,13 +9,12 @@ internal fun resolveImageUrl(url: String?): String? {
     val server = BuildConfig.API_BASE_URL.toHttpUrl()
     val address = server.resolve(url) ?: return null
 
-    val sameServer = address.scheme == server.scheme &&
+    val sameServer =
+        address.scheme == server.scheme &&
             address.host == server.host &&
             address.port == server.port
 
-    val localDebug = BuildConfig.DEBUG &&
-            address.scheme == "http" &&
-            sameServer
+    val localDebug = BuildConfig.DEBUG && address.scheme == "http" && sameServer
 
     if (!address.isHttps && !localDebug) return null
 

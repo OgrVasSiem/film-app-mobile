@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.*
 import androidx.navigation3.ui.NavDisplay
+import com.example.film_app_mobile.ads.StickyBanner
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.feature.auth.AuthRoute
 import com.example.film_app_mobile.feature.deck.DeckRoute
@@ -14,12 +15,14 @@ import com.example.film_app_mobile.feature.folder.FolderRoute
 import com.example.film_app_mobile.feature.home.HomeScreen
 import com.example.film_app_mobile.feature.library.LibraryRoute
 import com.example.film_app_mobile.feature.profile.ProfileRoute
+import com.example.film_app_mobile.feature.settings.SettingsRoute
 
 @Composable
-internal fun MovieApp(signedIn: Boolean) =
+internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false) =
     key(signedIn) {
         val stack = rememberNavBackStack(if (signedIn) Page.Home else Page.Auth)
         val current = stack.last()
+        val premiumOpen = current == Page.Premium
         fun show(page: Page) {
             if (stack.last() == page) return
             while (stack.size > 1) stack.removeAt(stack.lastIndex)
@@ -29,19 +32,18 @@ internal fun MovieApp(signedIn: Boolean) =
         Column(
             Modifier.fillMaxSize()
                 .background(AppTheme.colors.surface)
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        if (current is Page.Deck) WindowInsetsSides.Horizontal
-                        else WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-                    )
+                .then(
+                    if (signedIn) Modifier
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .navigationBarsPadding()
+                        .imePadding()
+                    else Modifier
                 )
-                .imePadding()
         ) {
             NavDisplay(
-                modifier =
-                    Modifier.weight(1f)
-                        .then(if (signedIn) Modifier else Modifier.navigationBarsPadding()),
-                backStack = stack,
+                modifier = Modifier.weight(1f),
+                backStack = if (premiumOpen) stack.dropLast(1) else stack,
+                onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) },
                 entryDecorators =
                     listOf(
                         rememberSaveableStateHolderNavEntryDecorator(),
@@ -51,18 +53,54 @@ internal fun MovieApp(signedIn: Boolean) =
                     entryProvider {
                         entry<Page.Auth> { AuthRoute() }
                         entry<Page.Home> {
-                            HomeScreen(open = { deck -> stack.add(Page.Deck(deck)) })
+                            HomeScreen(
+                                open = { deck -> stack.add(Page.Deck(deck)) },
+                                openPremium = { stack.add(Page.Premium) },
+                            )
                         }
                         entry<Page.Library> {
                             LibraryRoute(open = { folder -> stack.add(Page.Folder(folder)) })
                         }
-                        entry<Page.Deck> { DeckRoute(it.deck, { stack.removeAt(stack.lastIndex) }) }
+                        entry<Page.Deck> {
+                            DeckRoute(
+                                deck = it.deck,
+                                back = {
+                                    if (stack.lastOrNull() is Page.Deck)
+                                        stack.removeAt(stack.lastIndex)
+                                },
+                                home = { show(Page.Home) },
+                                adsEnabled = adsEnabled,
+                            )
+                        }
                         entry<Page.Folder> {
                             FolderRoute(it.folder, { stack.removeAt(stack.lastIndex) })
                         }
-                        entry<Page.Profile> { ProfileRoute() }
+                        entry<Page.Profile> {
+                            ProfileRoute(
+                                openFolder = { folder ->
+                                    show(Page.Library)
+                                    stack.add(Page.Folder(folder))
+                                },
+                                openPremium = { stack.add(Page.Premium) },
+                                openSettings = { stack.add(Page.Settings) },
+                            )
+                        }
+                        entry<Page.Settings> {
+                            SettingsRoute(
+                                back = {
+                                    if (stack.lastOrNull() == Page.Settings)
+                                        stack.removeAt(stack.lastIndex)
+                                }
+                            )
+                        }
                     },
             )
-            if (signedIn && current !is Page.Deck) BottomAppBar(current, ::show)
+            if (signedIn && current !is Page.Deck)
+                BottomAppBar(if (premiumOpen) stack[stack.lastIndex - 1] else current, ::show)
+            if (signedIn && adsEnabled) StickyBanner()
+            if (premiumOpen)
+                com.example.film_app_mobile.feature.premium.PremiumRoute(
+                    back = { stack.removeAt(stack.lastIndex) }
+                )
         }
     }

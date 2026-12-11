@@ -7,4 +7,6 @@ data class Profile(
     val adsEnabled: Boolean,
     val passwordProtected: Boolean,
     val streakDays: Int,
+    val loginChangeRequired: Boolean = false,
+    val activeDays: List<String> = emptyList(),
 )

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -11,9 +13,17 @@ fun String.asBuildConfigString(): String =
         .replace("\n", "\\n").replace("\r", "\\r") + "\""
 
 val debugApiUrl = providers.gradleProperty("API_BASE_URL_DEBUG")
-    .orElse("http://127.0.0.1:8081/api/v1/")
+    .orElse("http://127.0.0.1:8081/api/")
 val releaseApiUrl = providers.gradleProperty("API_BASE_URL_RELEASE")
-    .orElse("")
+    .orElse("https://705f36a753615a71.c11.vm.mydomain.zone/api/")
+
+fun ruStoreProperty(name: String): String =
+    providers.gradleProperty(name).orElse("").get().asBuildConfigString()
+
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
+}
 
 android {
     namespace = "com.example.film_app_mobile"
@@ -21,23 +31,48 @@ android {
         version = release(libs.versions.compileSdk.get().toInt())
     }
     defaultConfig {
-        applicationId = "com.example.film_app_mobile"
+        applicationId = "com.kinozavr.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "PREMIUM_ENABLED", "true")
+        buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", ruStoreProperty("RUSTORE_CONSOLE_APP_ID"))
+        buildConfigField("String", "RUSTORE_PRODUCT_MONTH", ruStoreProperty("RUSTORE_PRODUCT_MONTH"))
+        buildConfigField("String", "RUSTORE_PRODUCT_QUARTER", ruStoreProperty("RUSTORE_PRODUCT_QUARTER"))
+        buildConfigField("String", "RUSTORE_PRODUCT_YEAR", ruStoreProperty("RUSTORE_PRODUCT_YEAR"))
+    }
+    signingConfigs {
+        create("release") {
+            if (keystorePropsFile.exists()) {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
     buildTypes {
         debug {
+            buildConfigField("String", "BANNER_ID", "demo-banner-yandex".asBuildConfigString())
+            buildConfigField("String", "INTERSTITIAL_ID", "demo-interstitial-yandex".asBuildConfigString())
             buildConfigField("String", "API_BASE_URL", debugApiUrl.get().asBuildConfigString())
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
+            buildConfigField("String", "BANNER_ID", "R-M-20569243-1".asBuildConfigString())
+            buildConfigField("String", "INTERSTITIAL_ID", "R-M-20569243-2".asBuildConfigString())
             buildConfigField("String", "API_BASE_URL", releaseApiUrl.get().asBuildConfigString())
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
-                enable = true
+                enable = false
+                keepRules {
+                    includeDefault = true
+                }
             }
         }
     }
@@ -55,6 +90,15 @@ android {
     }
 }
 
+androidComponents {
+    onVariants { variant ->
+        val version = requireNotNull(android.defaultConfig.versionName)
+        variant.outputs.forEach { output ->
+            output.outputFileName.set("Kinozavr-$version-${variant.name}.apk")
+        }
+    }
+}
+
 kotlin {
     jvmToolchain(libs.versions.java.get().toInt())
     compilerOptions {
@@ -63,15 +107,15 @@ kotlin {
 }
 
 dependencies {
-    implementation(libs.androidx.compose.material3)
     implementation(project(":core:designsystem"))
-    implementation(libs.retrofit.core)
     implementation(project(":core:network"))
     implementation(project(":core:storage"))
+
+    implementation(libs.retrofit.core)
     implementation(libs.androidx.datastore.preferences)
 
     implementation(platform(libs.androidx.compose.bom))
-    implementation("androidx.compose.material3:material3-android:1.4.0")
+    implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
@@ -97,6 +141,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 
+    implementation(libs.yandex.ads)
+    implementation(platform(libs.rustore.bom))
+    implementation(libs.rustore.pay)
 
     ksp(libs.hilt.compiler)
 

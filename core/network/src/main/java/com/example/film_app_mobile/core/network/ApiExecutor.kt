@@ -5,6 +5,9 @@ import com.example.film_app_mobile.core.network.interceptor.REQUEST_ID_HEADER
 import com.example.film_app_mobile.core.network.model.ApiError
 import com.example.film_app_mobile.core.network.model.ApiResult
 import com.example.film_app_mobile.core.network.model.ResponseMetadata
+import java.io.IOException
+import java.io.InterruptedIOException
+import javax.net.ssl.SSLException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -15,9 +18,6 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.ResponseBody
 import retrofit2.Response
-import java.io.IOException
-import java.io.InterruptedIOException
-import javax.net.ssl.SSLException
 
 internal class ApiExecutor(
     private val json: Json,
@@ -62,10 +62,11 @@ internal class ApiExecutor(
             }
         }
 
-    private fun Response<*>.metadata() = ResponseMetadata(
-        httpCode = code(),
-        requestId = headers()[REQUEST_ID_HEADER] ?: raw().request.header(REQUEST_ID_HEADER),
-    )
+    private fun Response<*>.metadata() =
+        ResponseMetadata(
+            httpCode = code(),
+            requestId = headers()[REQUEST_ID_HEADER] ?: raw().request.header(REQUEST_ID_HEADER),
+        )
 
     private fun Response<*>.toHttpFailure(): ApiResult.Failure {
         val serverError = errorBody()?.use(::decodeError)
@@ -75,21 +76,22 @@ internal class ApiExecutor(
                 code = serverError?.code,
                 message = serverError?.message,
                 requestId = metadata().requestId,
-            ),
+            )
         )
     }
 
-    private fun decodeError(body: ResponseBody): ServerErrorResponse? = try {
-        // Limit JSON parsing of error payloads. Retrofit may already have buffered the body.
-        val source = body.source()
-        source.request(MAX_ERROR_BYTES + 1)
-        if (source.buffer.size > MAX_ERROR_BYTES) null
-        else json.decodeFromString<ServerErrorResponse>(source.readUtf8())
-    } catch (_: SerializationException) {
-        null // Preserve HTTP status even when a reverse proxy returns HTML instead of JSON.
-    } catch (_: IOException) {
-        null
-    }
+    private fun decodeError(body: ResponseBody): ServerErrorResponse? =
+        try {
+            // Limit JSON parsing of error payloads. Retrofit may already have buffered the body.
+            val source = body.source()
+            source.request(MAX_ERROR_BYTES + 1)
+            if (source.buffer.size > MAX_ERROR_BYTES) null
+            else json.decodeFromString<ServerErrorResponse>(source.readUtf8())
+        } catch (_: SerializationException) {
+            null // Preserve HTTP status even when a reverse proxy returns HTML instead of JSON.
+        } catch (_: IOException) {
+            null
+        }
 
     private companion object {
         const val MAX_ERROR_BYTES = 65_536L

@@ -14,11 +14,32 @@ import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 
 @Composable
 fun Action(label: String, enabled: Boolean = true, action: () -> Unit) {
+    Action(label, enabled, false, action)
+}
+
+@Composable
+fun Action(label: String, enabled: Boolean, busy: Boolean, action: () -> Unit) {
     val colors = AppTheme.colors
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-        .background(if (enabled) colors.accent else colors.border)
-        .clickable(enabled = enabled, role = Role.Button, onClick = action)
-        .heightIn(min = 48.dp).padding(10.dp), contentAlignment = Alignment.Center) {
-        AppText(label, style = AppTheme.typography.button, color = if (enabled) colors.onAccent else colors.textSecondary)
+    Box(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (enabled) colors.accent else colors.border)
+            .clickable(enabled = enabled, role = Role.Button, onClick = action)
+            .heightIn(min = 48.dp)
+            .padding(10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy)
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = colors.accent,
+            )
+        else
+            AppText(
+                label,
+                style = AppTheme.typography.button,
+                color = if (enabled) colors.onAccent else colors.textSecondary,
+            )
     }
 }

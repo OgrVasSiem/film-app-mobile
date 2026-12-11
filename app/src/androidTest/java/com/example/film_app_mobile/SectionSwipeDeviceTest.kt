@@ -31,7 +31,7 @@ class SectionSwipeDeviceTest {
         val api = stack.retrofit.create(ProfileApi::class.java)
         val account = AccountSession(app, api, UUID.randomUUID().toString())
         val temporary = runBlocking { stack.retrofit.create(AuthApi::class.java).start() }
-        val contentStore = com.example.film_app_mobile.core.dataStore.ContentTypeDataStore(app)
+        val contentStore = com.example.film_app_mobile.core.dataStore.ContentTypeDataStore(app, account)
         val previousType = runBlocking { contentStore.selection.first() }
         try {
             runBlocking {
@@ -47,14 +47,17 @@ class SectionSwipeDeviceTest {
                     }
                 DeckSource.Editorial(pack.id)
             }
+            var returnedHome = false
             compose.activityRule.scenario.onActivity { activity ->
-                activity.setContent { AppTheme { DeckRoute(deck, {}, vm) } }
+                activity.setContent {
+                    AppTheme { DeckRoute(deck, {}, vm, home = { returnedHome = true }) }
+                }
             }
             compose.waitUntil(15000) {
                 vm.viewState.value.cards.isNotEmpty() && !vm.request.status.busy
             }
             val id = vm.viewState.value.cards.first().id
-            compose.onNodeWithTag("v2-deck").performTouchInput { swipeRight() }
+            compose.onNodeWithTag("swipe-deck").performTouchInput { swipeRight() }
             compose.waitUntil(15000) { vm.viewState.value.undo == id && !vm.request.status.busy }
             runBlocking {
                 assertTrue(
@@ -65,7 +68,8 @@ class SectionSwipeDeviceTest {
                 val catalog = repo.catalog(ContentType.FILM)
                 for (section in
                     catalog.sections.filter {
-                        it.key in listOf("DAY", "WEEK", "MONTH") && it.state == "READY"
+                        it.key in Period.entries.map { period -> period.name } &&
+                            it.state == "READY"
                     }) {
                     var page = repo.page(ContentType.FILM, "decks/" + section.key, null, null)
                     while (page.nextCursor != null) page =
@@ -73,13 +77,9 @@ class SectionSwipeDeviceTest {
                     assertFalse(page.items.any { it.id == id })
                 }
             }
-            compose.onNodeWithText(app.getString(R.string.undo_choice)).performClick()
-            compose.waitUntil(15000) {
-                vm.viewState.value.undo == null && vm.viewState.value.cards.any { it.id == id }
-            }
-            compose.waitUntil(15000) { !vm.request.status.busy }
+            compose.onNodeWithText(app.getString(R.string.undo_choice)).assertDoesNotExist()
             val watched = vm.viewState.value.cards.first().id
-            compose.onNodeWithTag("v2-deck").performTouchInput {
+            compose.onNodeWithTag("swipe-deck").performTouchInput {
                 down(center)
                 moveBy(androidx.compose.ui.geometry.Offset(12.dp.toPx(), 2.dp.toPx()))
                 repeat(8) { moveBy(androidx.compose.ui.geometry.Offset(5.dp.toPx(), 6.dp.toPx())) }
@@ -95,6 +95,21 @@ class SectionSwipeDeviceTest {
                     }
                 }
             )
+            while (!vm.viewState.value.completed) {
+                compose.waitUntil(15000) {
+                    !vm.request.status.busy &&
+                        (vm.viewState.value.completed || vm.viewState.value.cards.isNotEmpty())
+                }
+                if (vm.viewState.value.completed) break
+                val next = vm.viewState.value.cards.first().id
+                compose.runOnIdle { vm.choose(ContentType.FILM, deck, next, "WONT_WATCH") }
+                compose.waitUntil(15000) {
+                    vm.viewState.value.undo == next && !vm.request.status.busy
+                }
+            }
+            compose.onNodeWithTag("swipe-deck").assertDoesNotExist()
+            compose.onNodeWithText(app.getString(R.string.finished_pack)).assertDoesNotExist()
+            compose.runOnIdle { assertTrue(returnedHome) }
         } finally {
             runBlocking { contentStore.select(previousType) }
             runBlocking { api.delete("Bearer " + temporary.token, mapOf("confirmed" to true)) }

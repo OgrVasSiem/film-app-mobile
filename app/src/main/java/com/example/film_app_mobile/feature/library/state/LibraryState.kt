@@ -9,6 +9,7 @@ data class LibraryState(
     val contentType: ContentType? = null,
     val request: RequestStatus = RequestStatus.Idle,
     val sections: Map<String, List<Film>> = emptyMap(),
+    val totals: Map<String, Long> = emptyMap(),
     val detail: FilmDto? = null,
     val archiveCount: Long = 0,
 )

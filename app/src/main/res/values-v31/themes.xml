@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Clicker" parent="Base.Theme.Clicker">
+        <item name="android:windowBackground">#076897</item>
+        <item name="android:windowSplashScreenBackground">#076897</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+</resources>

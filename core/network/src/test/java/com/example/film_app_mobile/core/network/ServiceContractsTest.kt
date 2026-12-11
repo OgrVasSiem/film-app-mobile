@@ -10,18 +10,15 @@ import org.junit.Test
 
 class ServiceContractsTest {
     @Test
-    fun servicesUseVersionedPathsAndSharedFilmSchema() = runBlocking {
+    fun servicesUseOneApiPrefixAndSharedFilmSchema() = runBlocking {
         MockWebServer().use { server ->
             server.start()
             val retrofit =
-                NetworkStack(
-                        NetworkConfig(server.url("/api/v1/").toString(), allowCleartext = true)
-                    )
+                NetworkStack(NetworkConfig(server.url("/api/").toString(), allowCleartext = true))
                     .retrofit
             val auth = retrofit.create(AuthApi::class.java)
             val profile = retrofit.create(ProfileApi::class.java)
-            val packs = retrofit.create(PacksApi::class.java)
-            val library = retrofit.create(LibraryApi::class.java)
+            val sections = retrofit.create(SectionApi::class.java)
             val account =
                 """{"id":1,"login":"filmfan","premium":true,"adsEnabled":false,"passwordProtected":false,"streakDays":2}"""
             val session = """{"token":"test","account":$account}"""
@@ -38,7 +35,7 @@ class ServiceContractsTest {
                 if (path == "auth/start") assertEquals(0L, request.bodySize)
                 assertEquals(method, request.method)
                 assertEquals(
-                    "/api/v1/$path",
+                    "/api/$path",
                     request.url.encodedPath + (request.url.encodedQuery?.let { "?$it" } ?: ""),
                 )
                 assertEquals(if (authenticated) bearer else null, request.headers["Authorization"])
@@ -60,20 +57,38 @@ class ServiceContractsTest {
             respond(
                 """{"packs":[{"id":3,"title":"Pack","description":"","premium":true,"locked":false}],"covers":{}}"""
             )
-            assertEquals(false, packs.catalog(bearer, null).body()!!.packs.single().locked)
-            verify("GET", "packs/catalog")
+            assertEquals(false, sections.catalog("films", bearer).packs.single().locked)
+            verify("GET", "films/catalog")
             respond("""{"items":$films,"nextCursor":null}""")
-            val film = packs.page(bearer, 3, 10, "a+/=").items.single()
-            verify("GET", "packs/3/films/page?limit=10&cursor=a%2B%2F%3D")
+            val film =
+                sections.page("films/packs/3/films/page", bearer, 10, "a+/=", null).items.single()
+            verify("GET", "films/packs/3/films/page?limit=10&cursor=a%2B%2F%3D")
+            respond(
+                """{"film":null,"source":"PERSONALIZED","completedToday":true,"nextRefreshAt":"2026-12-03T00:00:00+03:00"}"""
+            )
+            val pick = sections.pick("films/recommendations/film", bearer)
+            assertEquals(true, pick.completedToday)
+            assertEquals("2026-12-03T00:00:00+03:00", pick.nextRefreshAt)
+            verify("GET", "films/recommendations/film")
             server.enqueue(MockResponse.Builder().code(204).build())
-            library.decide(bearer, film.id, DecisionDto("WATCHED"))
-            verify("PUT", "library/2")
-            respond(films)
-            assertEquals(film, library.library(bearer, "WATCHED").single())
-            verify("GET", "library?status=WATCHED")
+            sections.decide("films/library/${film.id}", bearer, DecisionDto("WATCHED"))
+            verify("PUT", "films/library/2")
+            respond("""{"items":$films,"nextCursor":null}""")
+            assertEquals(
+                film,
+                sections.page("films/library/page", bearer, 10, null, "WATCHED").items.single(),
+            )
+            verify("GET", "films/library/page?limit=10&status=WATCHED")
+            for (type in listOf("films", "series")) {
+                for (key in listOf("DAY", "HOLIDAY", "MONTH")) {
+                    respond("""{"items":[],"nextCursor":null}""")
+                    sections.page("$type/decks/$key", bearer, 1, null, null)
+                    verify("GET", "$type/decks/$key?limit=1")
+                }
+            }
             server.enqueue(MockResponse.Builder().code(204).build())
-            library.reset(bearer, film.id)
-            verify("DELETE", "library/2")
+            sections.reset("films/library/${film.id}", bearer)
+            verify("DELETE", "films/library/2")
             server.enqueue(MockResponse.Builder().code(204).build())
             auth.logout(bearer)
             verify("POST", "auth/logout")

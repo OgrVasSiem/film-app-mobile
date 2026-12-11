@@ -1,5 +1,8 @@
 package com.example.film_app_mobile.data.repository
 
+import com.example.film_app_mobile.R
+import com.example.film_app_mobile.data.error.RequestFailure
+import kotlinx.coroutines.withTimeoutOrNull
 import com.example.film_app_mobile.core.network.api.AuthApi
 import com.example.film_app_mobile.core.network.dto.CredentialsDto
 import com.example.film_app_mobile.data.session.AccountSession
@@ -18,7 +21,10 @@ constructor(private val account: AccountSession, private val authApi: AuthApi) {
     suspend fun begin() =
         account.operation {
             if (!signedIn) {
-                start(authApi.start())
+                val result = withTimeoutOrNull(15_000L) { authApi.start() }
+                    ?: throw RequestFailure(R.string.connection_error)
+                start(result)
+                markOnboardingPending()
             }
         }
 

@@ -10,4 +10,7 @@ data class Film(
     val actors: List<String>,
     val durationMinutes: Int?,
     val genres: List<String>,
+    val rating: Double? = null,
+    val ratingSource: String? = null,
+    val premiere: String? = null,
 )

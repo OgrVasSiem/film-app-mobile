@@ -26,8 +26,7 @@ constructor(
         viewModelScope.launch { contentTypeStore.select(type) }
     }
 
-    val changes
-        get() = repo.changes
+    val changes: StateFlow<Long> = repo.changes
 
     private val _viewState = MutableStateFlow(LibraryState())
     val viewState: StateFlow<LibraryState> = _viewState.asStateFlow()
@@ -45,17 +44,14 @@ constructor(
         }
     }
 
-    private var detail: FilmDto?
-        get() = viewState.value.detail
-        set(value) {
-            _viewState.update { it.copy(detail = value) }
-        }
-
     fun dismissDetails() {
-        detail = null
+        _viewState.update { it.copy(detail = null) }
     }
 
-    fun details(type: ContentType, id: Long) = request.run { detail = repo.card(type, id) }
+    fun details(type: ContentType, id: Long) = request.run(autoRetry = true) {
+        val film = repo.card(type, id)
+        _viewState.update { it.copy(detail = film) }
+    }
 
     private fun show(overview: Overview) {
         _viewState.update { state ->
@@ -64,6 +60,7 @@ constructor(
                     overview.sections.mapValues { (_, section) ->
                         section.items.take(5).map { it.ui() }
                     },
+                totals = overview.sections.mapValues { it.value.totalCount },
                 archiveCount = overview.sections["WONT_WATCH"]?.totalCount ?: 0L,
             )
         }
@@ -71,6 +68,14 @@ constructor(
 
     fun load(type: ContentType) {
         if (viewState.value.contentType != type) return
-        request.run { show(repo.overview(type)) }
+        request.run(autoRetry = true, minLoadingMillis = if (viewState.value.sections.isEmpty()) 600L else 0L) {
+            show(repo.overview(type))
+        }
     }
+
+    fun choose(type: ContentType, id: Long, target: String?) =
+        request.run {
+            repo.decide(type, id, target)
+            request.continueWith { show(repo.overview(type)) }
+        }
 }

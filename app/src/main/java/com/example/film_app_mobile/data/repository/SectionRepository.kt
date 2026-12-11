@@ -3,18 +3,17 @@ package com.example.film_app_mobile.data.repository
 import com.example.film_app_mobile.core.models.ContentType
 import com.example.film_app_mobile.core.models.DeckSource
 import com.example.film_app_mobile.core.network.NetworkStack
-import com.example.film_app_mobile.core.network.api.CatalogV2Api
+import com.example.film_app_mobile.core.network.api.SectionApi
 import com.example.film_app_mobile.core.network.dto.DecisionDto
 import com.example.film_app_mobile.core.network.dto.FilmDto
 import com.example.film_app_mobile.data.session.AccountSession
 import javax.inject.Inject
 import retrofit2.HttpException
 
-class SectionRepository @Inject constructor(
-    private val account: AccountSession,
-    stack: NetworkStack
-) {
-    private val api = stack.retrofit.create(CatalogV2Api::class.java)
+class SectionRepository
+@Inject
+constructor(private val account: AccountSession, stack: NetworkStack) {
+    private val api = stack.retrofit.create(SectionApi::class.java)
     val changes
         get() = account.catalogChanges
 
@@ -25,14 +24,9 @@ class SectionRepository @Inject constructor(
             is DeckSource.Periodic -> "decks/${deck.period.name}"
         }
 
-    private fun root(type: ContentType) = "../v2/${type.apiKey}/"
+    private fun root(type: ContentType) = "${type.apiKey}/"
 
-    suspend fun catalog(type: ContentType) =
-        account.operation {
-            val response = api.catalog(root(type) + "catalog", auth, null)
-            if (!response.isSuccessful) throw HttpException(response)
-            checkNotNull(response.body())
-        }
+    suspend fun catalog(type: ContentType) = account.operation { api.catalog(type.apiKey, auth) }
 
     suspend fun preview(type: ContentType, key: String) =
         account.operation {
@@ -57,16 +51,18 @@ class SectionRepository @Inject constructor(
         status: String?,
         cursor: String?,
         previous: List<FilmDto> = emptyList(),
+        genre: String? = null,
+        sort: String? = null,
     ) =
         account.operation {
             val url = root(type) + path
             try {
-                val result = api.page(url, auth, 10, cursor, status)
+                val result = api.page(url, auth, 10, cursor, status, genre, sort)
                 if (cursor == null) result
                 else result.copy(items = (previous + result.items).distinctBy { it.id })
             } catch (error: HttpException) {
                 if (cursor == null || error.code() !in listOf(400, 409)) throw error
-                api.page(url, auth, 10, null, status)
+                api.page(url, auth, 10, null, status, genre, sort)
             }
         }
 

@@ -59,7 +59,14 @@ internal class InternetConnection @Inject constructor(@ApplicationContext contex
                     trySend(networks.isNotEmpty())
                 }
             }
-        trySend(false)
+        networks.addAll(
+            manager.allNetworks.filter { network ->
+                val caps = manager.getNetworkCapabilities(network)
+                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            }
+        )
+        trySend(networks.isNotEmpty())
         manager.registerNetworkCallback(
             NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)

@@ -12,6 +12,12 @@ interface ProfileApi {
         @Body body: Map<String, String>,
     ): ProfileDto
 
+    @PUT("me/password/change")
+    suspend fun changePassword(
+        @Header("Authorization") auth: String,
+        @Body body: Map<String, String>,
+    )
+
     @PUT("me/login")
     suspend fun rename(
         @Header("Authorization") auth: String,
@@ -26,4 +32,16 @@ interface ProfileApi {
 
     @HTTP(method = "DELETE", path = "me", hasBody = true)
     suspend fun delete(@Header("Authorization") auth: String, @Body body: Map<String, Boolean>)
+
+    @POST("premium/validate")
+    suspend fun validatePurchase(
+        @Header("Authorization") auth: String,
+        @Body body: PurchaseValidateDto,
+    ): ProfileDto
+
+    @POST("premium/sync")
+    suspend fun syncSubscription(
+        @Header("Authorization") auth: String,
+        @Body body: SubscriptionSyncDto,
+    ): ProfileDto
 }

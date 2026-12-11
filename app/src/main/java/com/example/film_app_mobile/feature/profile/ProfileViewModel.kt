@@ -8,7 +8,6 @@ import com.example.film_app_mobile.core.dataStore.AppThemeMode
 import com.example.film_app_mobile.core.dataStore.ThemeDataStore
 import com.example.film_app_mobile.data.repository.AuthRepository
 import com.example.film_app_mobile.data.repository.ProfileRepository
-import com.example.film_app_mobile.feature.profile.state.ProfileDialog
 import com.example.film_app_mobile.feature.profile.state.ProfileState
 import com.example.film_app_mobile.presentation.ScreenRequest
 import com.example.film_app_mobile.ui.model.Profile
@@ -23,7 +22,8 @@ class ProfileViewModel
 constructor(
     private val profiles: ProfileRepository,
     private val auth: AuthRepository,
-    private val themeStore: ThemeDataStore,
+    private val sections: com.example.film_app_mobile.data.repository.SectionRepository,
+    private val selection: com.example.film_app_mobile.core.dataStore.ContentTypeDataStore,
 ) : ViewModel() {
     private val _viewState = MutableStateFlow(ProfileState())
     val viewState: StateFlow<ProfileState> = _viewState.asStateFlow()
@@ -32,105 +32,49 @@ constructor(
 
     init {
         viewModelScope.launch {
-            themeStore.themeFlow.collect { mode -> _viewState.update { it.copy(themeMode = mode) } }
-        }
-        viewModelScope.launch {
-            profiles.premium.collect { premium ->
-                _viewState.update { it.copy(hasPremium = premium) }
-            }
-        }
-        viewModelScope.launch {
             profiles.changes.collect { profile -> _viewState.update { it.copy(profile = profile) } }
         }
     }
 
-    fun setTheme(dark: Boolean) {
-        viewModelScope.launch {
-            themeStore.saveTheme(if (dark) AppThemeMode.DARK else AppThemeMode.LIGHT)
-        }
+    fun showProtection() {
+        request.clearError()
+        _viewState.update { it.copy(protecting = true) }
     }
 
-    fun showDialog(dialog: ProfileDialog) {
-        if (dialog == ProfileDialog.Rename) editLogin(profile?.login.orEmpty())
-        _viewState.update { it.copy(dialog = dialog) }
+    fun closeProtection() {
+        if (request.status.busy) return
+        request.clearError()
+        _viewState.update { it.copy(protecting = false) }
     }
 
-    fun closeDialog() {
-        if (!request.status.busy) {
-            request.clearError()
-            dismissDialog()
-        }
-    }
+    suspend fun available(login: String) = profiles.available(login)
 
-    private fun dismissDialog() {
-        _viewState.update { it.copy(dialog = null) }
-    }
-
-    private var profile: Profile?
-        get() = viewState.value.profile
-        set(value) {
-            _viewState.update { it.copy(profile = value) }
-        }
-
-    private var login: String
-        get() = viewState.value.login
-        set(value) {
-            _viewState.update { it.copy(login = value) }
-        }
-
-    private var availability: Int?
-        get() = viewState.value.availability
-        set(value) {
-            _viewState.update { it.copy(availability = value) }
-        }
-
-    private var checkJob: kotlinx.coroutines.Job? = null
-
-    fun editLogin(value: String) {
-        login = value
-        checkJob?.cancel()
-        availability = null
-        if (!viewState.value.validLogin) return
-        val candidate = viewState.value.normalizedLogin
-        checkJob =
-            viewModelScope.launch {
-                kotlinx.coroutines.delay(400)
-                availability =
-                    try {
-                        if (profiles.available(candidate)) R.string.login_free
-                        else R.string.login_taken
-                    } catch (e: com.example.film_app_mobile.data.error.RequestFailure) {
-                        e.messageId
-                    }
-            }
-    }
-
-    fun rename() =
+    fun protect(login: String, password: String) =
         request.run {
-            profile = profiles.rename(viewState.value.normalizedLogin)
-            editLogin("")
-            dismissDialog()
-        }
-
-    fun protect(password: String) =
-        request.run {
-            profile = profiles.protect(password)
-            if (profile?.passwordProtected == true) {
-                dismissDialog()
+            val protected = profiles.protect(login, password)
+            if (protected.passwordProtected) {
+                _viewState.update { it.copy(protecting = false) }
             }
         }
 
-    fun delete() = request.run { profiles.delete() }
+    suspend fun selectLibrary(type: com.example.film_app_mobile.core.models.ContentType) = selection.select(type)
 
-    private var opened = false
+    fun open() = load()
 
-    fun open() {
-        if (opened) return
-        opened = true
-        load()
-    }
-
-    fun load() = request.run { profile = profiles.fresh() }
+    fun load() =
+        request.run(autoRetry = true) {
+            val hold = if (viewState.value.profile == null) 600L else 0L
+            val started = System.currentTimeMillis()
+            val fresh = profiles.fresh()
+            val totals =
+                com.example.film_app_mobile.core.models.ContentType.entries.associateWith { type ->
+                    sections.overview(type).sections.mapValues { it.value.totalCount }
+                }
+            // Keep the skeleton cards on screen until the shimmer reads, then publish at once.
+            val left = hold - (System.currentTimeMillis() - started)
+            if (left > 0) kotlinx.coroutines.delay(left)
+            _viewState.update { it.copy(profile = fresh, totals = totals) }
+        }
 
     fun logout() = request.run { auth.logout() }
 }

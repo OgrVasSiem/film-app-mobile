@@ -183,6 +183,7 @@
 
     <string name="detail_director">Режиссёр</string>
     <string name="detail_cast">В ролях</string>
+    <string name="detail_crew_and_cast">Съёмочная группа</string>
     <string name="detail_status_hint">Смена статуса доступна в полном списке библиотеки. Потяните вниз или нажмите ×, чтобы закрыть.</string>
     <string name="empty_watchlist_hint">Свайпните вправо в подборке, чтобы сохранить первую карточку.</string>
     <string name="empty_watched_hint">Отметьте карточку как просмотренную, и она появится здесь.</string>

@@ -3,9 +3,7 @@ package com.example.film_app_mobile.feature.library.botomSheets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.window.Dialog
@@ -34,7 +32,9 @@ import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
 import com.example.film_app_mobile.core.resources.russianQuantity
+import com.example.film_app_mobile.feature.library.components.FilmCredits
 import com.example.film_app_mobile.ui.model.Film
+import com.example.film_app_mobile.ui.model.credits
 
 // Детали фильма по спеке AI-дизайнера (2026-12-14):
 // герой (постер + заголовок + мета + жанры) → крестовина решений из 4 кнопок →
@@ -175,8 +175,6 @@ internal fun FilmDetailSheet(
                     .takeIf(String::isNotEmpty)
                     ?.let { R.string.detail_country to it },
                 premiere?.let { R.string.detail_premiere_label to it },
-                film.director?.takeIf(String::isNotBlank)
-                    ?.let { R.string.detail_director to it },
                 film.durationMinutes?.let {
                     R.string.detail_runtime to stringResource(type.durationLabel, it)
                 },
@@ -260,44 +258,9 @@ internal fun FilmDetailSheet(
             }
         }
 
-        // В ролях.
-        val actors = film.actors.filter(String::isNotBlank).take(5)
-        if (actors.isNotEmpty()) {
-            Column(
-                Modifier.fillMaxWidth().panel().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                AppText(
-                    stringResource(R.string.detail_cast),
-                    style = AppTheme.typography.cardTitle,
-                )
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    actors.forEach { actor ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Box(
-                                Modifier.size(36.dp)
-                                    .background(AppTheme.colors.textField, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AppText(
-                                    actor.trim().split(Regex("\\s+")).take(2)
-                                        .mapNotNull { it.firstOrNull()?.uppercase() }
-                                        .joinToString(""),
-                                    style = AppTheme.typography.button,
-                                    color = AppTheme.colors.accent,
-                                )
-                            }
-                            AppText(actor, style = AppTheme.typography.body)
-                        }
-                    }
-                }
-            }
+        val people = remember(film) { film.credits() }
+        if (people.isNotEmpty()) {
+            FilmCredits(people, Modifier.fillMaxWidth().panel().padding(16.dp))
         }
     }
 }

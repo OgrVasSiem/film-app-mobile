@@ -23,6 +23,7 @@ data class FilmDto(
     val watchOnline: List<WatchOnlineDto>? = null,
     val userRating: UserRatingDto? = null,
     val viewerRating: Int? = null,
+    val personPhotos: Map<String, String> = emptyMap(),
 )
 
 @Serializable data class RatingDto(val source: String, val value: Double, val votes: Long? = null)

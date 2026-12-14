@@ -23,4 +23,5 @@ internal fun FilmDto.ui() =
         userRating = userRating?.value,
         userVotes = userRating?.votes,
         viewerRating = viewerRating,
+        personPhotos = personPhotos,
     )

@@ -19,6 +19,7 @@ data class Film(
     val userRating: Double? = null,
     val userVotes: Long? = null,
     val viewerRating: Int? = null,
+    val personPhotos: Map<String, String> = emptyMap(),
 )
 
 data class WatchOnline(val name: String, val url: String?, val logoUrl: String?)

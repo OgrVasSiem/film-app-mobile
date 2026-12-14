@@ -20,6 +20,7 @@ import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.*
 import com.example.film_app_mobile.core.network.dto.CatalogSection
+import com.example.film_app_mobile.core.resources.russianQuantity
 
 @Composable
 internal fun HomeDaily(
@@ -105,28 +106,51 @@ internal fun HomeDaily(
                 tint = if (completed) AppTheme.colors.swipeLike else AppTheme.colors.onPoster,
             )
         }
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val dayDate = rememberDayDate(section?.periodStart)
         Column(
             Modifier.align(Alignment.BottomStart).padding(13.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             AppText(
-                section?.title?.takeIf { it.isNotBlank() } ?: stringResource(period.title),
+                if (period == Period.DAY && dayDate != null) dayDate
+                else section?.title?.takeIf { it.isNotBlank() } ?: stringResource(period.title),
                 color = AppTheme.colors.onPoster,
                 style = AppTheme.typography.title,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            val subtitle =
+                if (period == Period.DAY && !completed && section != null)
+                    context.russianQuantity(
+                        R.plurals.day_cards_left,
+                        section.availableCount.toInt(),
+                    )
+                else
+                    stringResource(
+                        when (period) {
+                            Period.DAY -> if (completed) type.dailyReturn else type.dailyReady
+                            Period.HOLIDAY -> R.string.holiday_subtitle
+                            Period.MONTH -> R.string.month_subtitle
+                        }
+                    )
             AppText(
-                stringResource(
-                    when (period) {
-                        Period.DAY -> if (completed) type.dailyReturn else type.dailyReady
-                        Period.HOLIDAY -> R.string.holiday_subtitle
-                        Period.MONTH -> R.string.month_subtitle
-                    }
-                ),
+                subtitle,
                 color = AppTheme.colors.textSecondary,
                 style = AppTheme.typography.caption,
             )
         }
+    }
+}
+
+@Composable
+private fun rememberDayDate(periodStart: String?): String? {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return androidx.compose.runtime.remember(periodStart, locale) {
+        val value = periodStart?.trim()?.substringBefore('T') ?: return@remember null
+        val parser =
+            java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).apply { isLenient = false }
+        val date = parser.parse(value, java.text.ParsePosition(0)) ?: return@remember null
+        java.text.SimpleDateFormat("d MMMM", locale).format(date)
     }
 }

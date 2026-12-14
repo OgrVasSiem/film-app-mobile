@@ -6,76 +6,142 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.*
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 
+// Крестовина-джойстик: верх — «Решить позже», низ — «Уже смотрел»,
+// лево — «Не буду», право — «Буду смотреть». Направления совпадают со свайпами,
+// каждая кнопка реагирует на движение карточки в свою сторону.
 @Composable
 internal fun DecisionControls(
     enabled: Boolean,
     progress: Float = 0f,
+    verticalProgress: Float = 0f,
     large: Boolean = false,
     exclude: String? = null,
     decide: (String) -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = if (large) 20.dp else 0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement =
-            Arrangement.spacedBy(if (large) 2.dp else 4.dp, Alignment.CenterHorizontally),
+    val button = if (large) 58.dp else 46.dp
+    val icon = if (large) 26.dp else 20.dp
+    val dx = if (large) 66.dp else 54.dp
+    val dy = if (large) 52.dp else 44.dp
+    Box(
+        Modifier.fillMaxWidth().height(dy * 2 + button + 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        for ((status, icon, label) in
-            listOf(
-                Triple("WONT_WATCH", R.drawable.decision_cross, R.string.wont_watch),
-                Triple("WILL_WATCH", R.drawable.decision_heart, R.string.will_watch),
-                Triple("WATCHED", R.drawable.decision_eye, R.string.watched),
-            )) {
-            if (status == exclude) continue
-            val tint =
-                when (status) {
-                    "WILL_WATCH" -> AppTheme.colors.willWatch
-                    "WONT_WATCH" -> AppTheme.colors.wontWatch
-                    else -> AppTheme.colors.watched
+        // База джойстика в центре.
+        Box(
+            Modifier.size(button - 18.dp)
+                .background(AppTheme.colors.surface, CircleShape)
+                .border(1.dp, AppTheme.colors.border, CircleShape),
+        )
+
+        if ("LATER" != exclude) {
+            JoystickButton(
+                modifier = Modifier.offset(y = -dy),
+                size = button,
+                iconSize = icon,
+                icon = R.drawable.material_schedule,
+                label = stringResource(R.string.decide_later),
+                tint = AppTheme.colors.later,
+                onIcon = AppTheme.colors.onLater,
+                active = (-verticalProgress).coerceAtLeast(0f),
+                enabled = enabled,
+                onClick = { decide("LATER") },
+            )
+        }
+        if ("WATCHED" != exclude) {
+            JoystickButton(
+                modifier = Modifier.offset(y = dy),
+                size = button,
+                iconSize = icon,
+                icon = R.drawable.decision_eye,
+                label = stringResource(R.string.watched),
+                tint = AppTheme.colors.watched,
+                onIcon = AppTheme.colors.onWatched,
+                active = verticalProgress.coerceAtLeast(0f),
+                enabled = enabled,
+                onClick = { decide("WATCHED") },
+            )
+        }
+        if ("WONT_WATCH" != exclude) {
+            JoystickButton(
+                modifier = Modifier.offset(x = -dx),
+                size = button,
+                iconSize = icon,
+                icon = R.drawable.decision_cross,
+                label = stringResource(R.string.wont_watch),
+                tint = AppTheme.colors.wontWatch,
+                onIcon = AppTheme.colors.onWontWatch,
+                active = (-progress).coerceAtLeast(0f),
+                enabled = enabled,
+                onClick = { decide("WONT_WATCH") },
+            )
+        }
+        if ("WILL_WATCH" != exclude) {
+            JoystickButton(
+                modifier = Modifier.offset(x = dx),
+                size = button,
+                iconSize = icon,
+                icon = R.drawable.decision_heart,
+                label = stringResource(R.string.will_watch),
+                tint = AppTheme.colors.willWatch,
+                onIcon = AppTheme.colors.onWillWatch,
+                active = progress.coerceAtLeast(0f),
+                enabled = enabled,
+                onClick = { decide("WILL_WATCH") },
+            )
+        }
+    }
+}
+
+@Composable
+private fun JoystickButton(
+    modifier: Modifier,
+    size: Dp,
+    iconSize: Dp,
+    icon: Int,
+    label: String,
+    tint: Color,
+    onIcon: Color,
+    active: Float,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val pulse = (active * 2.5f).coerceAtMost(1f)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        // Внешнее кольцо растёт и ярчает при движении карточки в эту сторону.
+        Box(
+            Modifier.size(size + 22.dp * pulse)
+                .background(tint.copy(alpha = .18f + .27f * pulse), CircleShape),
+        )
+        Box(
+            Modifier.size(size)
+                .graphicsLayer {
+                    val s = 1f + .14f * pulse
+                    scaleX = s
+                    scaleY = s
                 }
-            val active =
-                if (status == "WILL_WATCH") progress.coerceAtLeast(0f)
-                else if (status == "WONT_WATCH") (-progress).coerceAtLeast(0f) else 0f
-            Box(
-                Modifier.size(
-                        if (large && status == "WATCHED") 66.dp else if (large) 96.dp else 48.dp
-                    )
-                    .clickable(
-                        enabled = enabled,
-                        role = androidx.compose.ui.semantics.Role.Button,
-                    ) {
-                        decide(status)
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(
-                            if (large && status == "WATCHED") 64.dp
-                            else if (large) (80 + 16 * (active * 3).coerceAtMost(1f)).dp
-                            else if (status == "WATCHED") 32.dp
-                            else (40 + 8 * (active * 3).coerceAtMost(1f)).dp
-                        )
-                        .background(tint, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painterResource(icon),
-                        stringResource(label),
-                        modifier = Modifier.size(if (large) 40.dp else 24.dp),
-                        colorFilter =
-                            ColorFilter.tint(
-                                if (status == "WATCHED") AppTheme.colors.onWatched
-                                else AppTheme.colors.onDecision
-                            ),
-                    )
-                }
-            }
+                .background(tint, CircleShape)
+                .clickable(
+                    enabled = enabled,
+                    role = androidx.compose.ui.semantics.Role.Button,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(icon),
+                label,
+                modifier = Modifier.size(iconSize),
+                colorFilter = ColorFilter.tint(onIcon),
+            )
         }
     }
 }

@@ -10,7 +10,7 @@ sealed interface Page : NavKey {
 
     @Serializable data object Home : Page
 
-    @Serializable data object Premium : Page
+    @Serializable data class Premium(val dailyCompleted: Boolean = false) : Page
 
     @Serializable data object Profile : Page
 

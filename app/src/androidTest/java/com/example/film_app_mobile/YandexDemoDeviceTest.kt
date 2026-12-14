@@ -1,6 +1,7 @@
 package com.example.film_app_mobile
 
-import android.widget.FrameLayout
+import androidx.activity.compose.setContent
+import com.example.film_app_mobile.ads.StickyBanner
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yandex.mobile.ads.banner.*
@@ -26,27 +27,24 @@ class YandexDemoDeviceTest {
         val interstitial = CompletableFuture<String>()
         lateinit var loader: InterstitialAdLoader
         compose.runOnUiThread {
-            val bannerView =
-                BannerAdView(activity).apply {
-                    setAdSize(BannerAdSize.sticky(activity, 320))
-                    setBannerAdEventListener(
-                        object : BannerAdEventListener {
-                            override fun onAdLoaded() {
-                                banner.complete("loaded")
-                            }
+            val listener = object : BannerAdEventListener {
+                override fun onAdLoaded() = Unit
 
-                            override fun onAdFailedToLoad(error: AdRequestError) {
-                                banner.complete("error " + error.code + " " + error.description)
-                            }
-
-                            override fun onAdClicked() = Unit
-
-                            override fun onImpression(data: ImpressionData?) = Unit
-                        }
-                    )
-                    loadAd(AdRequest.Builder("demo-banner-yandex").build())
+                override fun onAdFailedToLoad(error: AdRequestError) {
+                    banner.complete("error " + error.code + " " + error.description)
                 }
-            activity.setContentView(FrameLayout(activity).apply { addView(bannerView) })
+
+                override fun onAdClicked() = Unit
+
+                override fun onImpression(data: ImpressionData?) {
+                    banner.complete("shown")
+                }
+            }
+            activity.setContent { StickyBanner(listener) }
+        }
+        compose.waitUntil(90_000) { banner.isDone }
+        Assert.assertEquals("shown", banner.getNow("timeout"))
+        compose.runOnUiThread {
             loader = InterstitialAdLoader(activity)
             loader.loadAd(
                 AdRequest.Builder("demo-interstitial-yandex").build(),
@@ -88,7 +86,7 @@ class YandexDemoDeviceTest {
             val interstitialResult = interstitial.getNow("timeout")
             Assert.assertEquals(
                 "banner=$bannerResult interstitial=$interstitialResult",
-                "loaded/shown",
+                "shown/shown",
                 "$bannerResult/$interstitialResult",
             )
         } finally {

@@ -9,6 +9,7 @@ data class FolderState(
     val request: RequestStatus = RequestStatus.Idle,
     val detailStatus: String? = null,
     val detail: FilmDto? = null,
+    val ratingFor: FilmDto? = null,
     val cards: List<FilmDto> = emptyList(),
     val cursor: String? = null,
     val status: String? = null,

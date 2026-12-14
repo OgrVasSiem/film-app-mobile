@@ -21,7 +21,12 @@ interface SectionApi {
         @Query("sort") sort: String? = null,
     ): FilmPageDto
 
-    @GET suspend fun pick(@Url url: String, @Header("Authorization") auth: String): FilmPick
+    @GET
+    suspend fun pick(
+        @Url url: String,
+        @Header("Authorization") auth: String,
+        @Query("mood") mood: String? = null,
+    ): FilmPick
 
     @GET suspend fun overview(@Url url: String, @Header("Authorization") auth: String): Overview
 
@@ -32,6 +37,13 @@ interface SectionApi {
         @Url url: String,
         @Header("Authorization") auth: String,
         @Body decision: DecisionDto,
+    )
+
+    @PUT
+    suspend fun rate(
+        @Url url: String,
+        @Header("Authorization") auth: String,
+        @Body body: RatingBody,
     )
 
     @DELETE suspend fun reset(@Url url: String, @Header("Authorization") auth: String)

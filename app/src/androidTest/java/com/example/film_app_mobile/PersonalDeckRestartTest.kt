@@ -86,7 +86,7 @@ class PersonalDeckRestartTest {
                     Assert.assertEquals(fixture.readText(), section(type).nextRefreshAt)
                     Assert.assertNull(section(other).nextRefreshAt)
                 }
-                val vm = DeckViewModel(repo, ProfileRepository(account, api), selection)
+                val vm = DeckViewModel(repo, ProfileRepository(account, api), selection, com.example.film_app_mobile.core.dataStore.RatingPromptDataStore(app))
                 compose.runOnUiThread {
                     app.setContent { AppTheme { DeckRoute(DeckSource.Personal, {}, vm) } }
                 }

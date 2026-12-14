@@ -34,6 +34,7 @@ dependencies {
     implementation(platform(libs.okhttp.bom))
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.logging)
+    implementation(libs.okhttp.dnsoverhttps)
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.serialization)
     implementation(libs.hilt.android)

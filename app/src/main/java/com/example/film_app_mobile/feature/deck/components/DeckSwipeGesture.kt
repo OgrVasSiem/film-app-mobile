@@ -33,18 +33,19 @@ internal suspend fun PointerInputScope.trackDeckSwipe(
             if (dragging) {
                 // Keep taps available to the poster; own the rest of a drag, including its up.
                 pointer.consume()
-                val downward = travel.y > 0f && travel.y >= abs(travel.x) * .8f
+                val vertical = travel.y != 0f && abs(travel.y) >= abs(travel.x) * .8f
                 move(
-                    downward,
-                    if (downward) (travel.y / height).coerceIn(0f, 1f)
+                    vertical,
+                    if (vertical) (travel.y / height).coerceIn(-1f, 1f)
                     else (travel.x / width).coerceIn(-1f, 1f),
                 )
                 if (!pointer.pressed) {
                     release(
                         when {
-                            downward && travel.y >= downThreshold -> "WATCHED"
-                            !downward && travel.x >= width * .22f -> "WILL_WATCH"
-                            !downward && travel.x <= -width * .22f -> "WONT_WATCH"
+                            vertical && travel.y >= downThreshold -> "WATCHED"
+                            vertical && travel.y <= -downThreshold -> "LATER"
+                            !vertical && travel.x >= width * .22f -> "WILL_WATCH"
+                            !vertical && travel.x <= -width * .22f -> "WONT_WATCH"
                             else -> null
                         }
                     )

@@ -17,4 +17,10 @@ internal fun FilmDto.ui() =
         rating = rating?.value,
         ratingSource = rating?.source,
         premiere = premiereDate,
+        countries = countries,
+        ageRating = ageRating,
+        watchOnline = watchOnline.orEmpty().map { WatchOnline(it.name, it.url, it.logoUrl) },
+        userRating = userRating?.value,
+        userVotes = userRating?.votes,
+        viewerRating = viewerRating,
     )

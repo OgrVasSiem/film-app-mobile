@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "585222723235",
+    "project_id": "kinozavr-640d1",
+    "storage_bucket": "kinozavr-640d1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585222723235:android:5fda1f629501f424481116",
+        "android_client_info": {
+          "package_name": "com.kinozavr.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGvsDHBpFl7bNinWD28XsdVyMOsHz_cXw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

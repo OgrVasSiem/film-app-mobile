@@ -284,6 +284,12 @@ private fun ProfileScreenContent(
                                             R.drawable.decision_heart,
                                             AppTheme.colors.willWatch,
                                         ),
+                                    "LATER" to
+                                        Triple(
+                                            R.string.later_folder,
+                                            R.drawable.material_schedule,
+                                            AppTheme.colors.later,
+                                        ),
                                     "WATCHED" to
                                         Triple(
                                             R.string.watched,
@@ -297,7 +303,7 @@ private fun ProfileScreenContent(
                                             AppTheme.colors.wontWatch,
                                         ),
                                 )
-                            listOf("WILL_WATCH", "WATCHED", "WONT_WATCH").forEach { status ->
+                            listOf("WILL_WATCH", "LATER", "WATCHED", "WONT_WATCH").forEach { status ->
                                 val (label, icon, color) = meta.getValue(status)
                                 Row(
                                     Modifier.fillMaxWidth().clickable(role = Role.Button) {

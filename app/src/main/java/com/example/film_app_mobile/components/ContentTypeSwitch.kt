@@ -1,8 +1,10 @@
 package com.example.film_app_mobile.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,8 +30,12 @@ internal fun ContentTypeSwitch(type: ContentType, switch: (ContentType) -> Unit)
         modifier =
             Modifier.fillMaxWidth()
                 .padding(vertical = 8.dp)
+                .height(44.dp)
+                .clip(RoundedCornerShape(50))
                 .background(AppTheme.colors.surface, RoundedCornerShape(50))
-                .padding(8.dp)
+                .border(1.dp, AppTheme.colors.border, RoundedCornerShape(50))
+                .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (option in ContentType.entries) {
             val active = option == type
@@ -37,17 +43,20 @@ internal fun ContentTypeSwitch(type: ContentType, switch: (ContentType) -> Unit)
             Row(
                 modifier =
                     Modifier.weight(1f)
+                        .fillMaxHeight()
                         .clip(RoundedCornerShape(50))
-                        .background(if (active) AppTheme.colors.accent else AppTheme.colors.surface)
-                        .selectable(active, role = Role.Tab) { switch(option) }
-                        .height(44.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        .background(
+                            if (active) AppTheme.colors.accent
+                            else AppTheme.colors.transparent
+                        )
+                        .selectable(active, role = Role.Tab) { switch(option) },
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     painter = painterResource(option.icon),
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(18.dp),
                     tint = color,
                 )
 

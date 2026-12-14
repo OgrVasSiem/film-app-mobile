@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class LibraryFolder {
     WILL_WATCH,
+    LATER,
     WATCHED,
     WONT_WATCH,
 }

@@ -22,6 +22,7 @@ internal fun LibraryFilmSheet(
                 "WILL_WATCH" -> stringResource(R.string.will_watch)
                 "WATCHED" -> stringResource(R.string.watched)
                 "WONT_WATCH" -> stringResource(R.string.archive_title)
+                "LATER" -> stringResource(R.string.later_folder)
                 else -> null
             }
         FilmDetailSheet(
@@ -30,6 +31,7 @@ internal fun LibraryFilmSheet(
             folder,
             dismiss = viewModel::dismissDetails,
             status = status,
+            rate = { value -> viewModel.rate(type, film.id, value) },
         ) { target ->
             viewModel.choose(type, film.id, target)
         }

@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.components.NavigationArrow
@@ -35,7 +36,7 @@ fun SectionsForYou(
     section: CatalogSection,
     open: (DeckSource) -> Unit,
     modifier: Modifier = Modifier,
-    onExhausted: () -> Unit = {},
+    premium: Boolean = false,
 ) {
     val available = section.state == "READY" && section.availableCount > 0
     val waiting = section.state == "EXHAUSTED" && section.nextRefreshAt != null
@@ -48,9 +49,10 @@ fun SectionsForYou(
             .clickable(
                 enabled =
                     (section.state == "READY" && section.availableCount > 0) ||
-                        section.state == "EXHAUSTED"
+                        section.state == "EXHAUSTED",
+                role = Role.Button,
             ) {
-                if (section.state == "EXHAUSTED") onExhausted() else open(DeckSource.Personal)
+                open(DeckSource.Personal)
             }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -81,7 +83,7 @@ fun SectionsForYou(
                 style = AppTheme.typography.button,
             )
 
-            PersonalDeckStatus(section)
+            PersonalDeckStatus(section, premium)
         }
 
         if (section.state == "READY" && section.availableCount > 0) NavigationArrow()

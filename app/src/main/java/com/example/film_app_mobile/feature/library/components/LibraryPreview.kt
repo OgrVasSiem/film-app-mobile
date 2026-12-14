@@ -115,19 +115,6 @@ internal fun LibraryPreview(
                                     modifier = Modifier.fillMaxSize(),
                                     scale = ContentScale.Crop,
                                 )
-                                movie.rating?.let { rating ->
-                                    AppText(
-                                        stringResource(R.string.detail_stars, rating),
-                                        Modifier.padding(6.dp)
-                                            .background(
-                                                AppTheme.colors.background.copy(alpha = .9f),
-                                                RoundedCornerShape(6.dp),
-                                            )
-                                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                                        style = AppTheme.typography.caption,
-                                        color = AppTheme.colors.gold,
-                                    )
-                                }
                             }
                             AppText(
                                 movie.title,

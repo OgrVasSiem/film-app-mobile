@@ -24,6 +24,42 @@ class FolderPagingDeviceTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
+    fun movingFilmOnSecondPageKeepsScrollAndLoadedPages() {
+        MockWebServer().use { server ->
+            server.start()
+            val activity = compose.activity
+            val stack = NetworkStack(NetworkConfig(server.url("/api/").toString(), true))
+            val account = AccountSession(activity, stack.retrofit.create(ProfileApi::class.java), UUID.randomUUID().toString())
+            fun enqueue(ids: LongRange, next: String?) {
+                val cards = ids.map { FilmDto(it, "Film $it", "", null, null, null, emptyList(), null, emptyList()) }
+                server.enqueue(MockResponse.Builder().body(stack.json.encodeToString(FilmPageDto(cards, next))).build())
+            }
+            try {
+                runBlocking { account.start(SessionDto("fixture", ProfileDto(1, "fixture", false, true, false, 0))) }
+                val vm = FolderViewModel(SectionRepository(account, stack), ContentTypeDataStore(activity, account))
+                enqueue(1L..10L, "second")
+                enqueue(11L..20L, null)
+                compose.runOnUiThread {
+                    activity.setContent { AppTheme { FolderRoute(LibraryFolder.WILL_WATCH, {}, vm) } }
+                }
+                compose.waitUntil(10000) { vm.viewState.value.cards.size >= 10 }
+                val list = compose.onNode(hasScrollToIndexAction())
+                list.performScrollToIndex(9)
+                compose.waitUntil(10000) { vm.viewState.value.cards.size == 20 && !vm.request.status.busy }
+                list.performScrollToIndex(13)
+                compose.onNodeWithText("Film 14").assertIsDisplayed()
+                server.enqueue(MockResponse.Builder().code(204).build())
+                compose.runOnIdle { vm.choose(ContentType.FILM, "WILL_WATCH", 14, "WATCHED") }
+                compose.waitUntil(5000) { vm.viewState.value.cards.size == 19 && !vm.request.status.busy }
+                compose.onNodeWithText("Film 15").assertIsDisplayed()
+                assertEquals(3, server.requestCount)
+            } finally {
+                runBlocking { account.endSession() }
+            }
+        }
+    }
+
+    @Test
     fun nearEndRetriesSameCursorAndResetsFilters() {
         MockWebServer().use { server ->
             server.start()
@@ -101,11 +137,10 @@ class FolderPagingDeviceTest {
                 compose.runOnIdle { vm.details(type, film.id) }
                 compose.waitUntil(10000) { vm.viewState.value.detail != null && !vm.request.status.busy }
                 server.enqueue(MockResponse.Builder().code(204).build())
-                repeat(2) {
-                    server.enqueue(MockResponse.Builder().body("""{"items":[],"nextCursor":null}""").build())
-                }
                 compose.runOnIdle { vm.choose(type, "WILL_WATCH", film.id, "WATCHED") }
                 compose.waitUntil(10000) { vm.viewState.value.detailStatus == "WATCHED" && !vm.request.status.busy }
+                assertEquals(6, server.requestCount)
+                assertEquals("комедия", vm.viewState.value.genre)
                 compose.onNodeWithText(activity.getString(R.string.watched)).assertIsDisplayed()
                 compose.runOnUiThread { activity.setContent {} }
                 compose.waitForIdle()

@@ -13,4 +13,12 @@ data class Film(
     val rating: Double? = null,
     val ratingSource: String? = null,
     val premiere: String? = null,
+    val countries: List<String> = emptyList(),
+    val ageRating: String? = null,
+    val watchOnline: List<WatchOnline> = emptyList(),
+    val userRating: Double? = null,
+    val userVotes: Long? = null,
+    val viewerRating: Int? = null,
 )
+
+data class WatchOnline(val name: String, val url: String?, val logoUrl: String?)

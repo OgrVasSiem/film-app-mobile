@@ -14,10 +14,10 @@ internal fun remainingSeconds(end: Instant, now: Instant): Long =
     ((end - now).inWholeMilliseconds.coerceAtLeast(0) + 999) / 1000
 
 @Composable
-internal fun PersonalDeckStatus(section: CatalogSection) {
+internal fun PersonalDeckStatus(section: CatalogSection, premium: Boolean = false) {
     val end =
-        remember(section.state, section.nextRefreshAt) {
-            if (section.state == "EXHAUSTED") parseDeadline(section.nextRefreshAt) else null
+        remember(section.state, section.nextRefreshAt, premium) {
+            if (!premium && section.state == "EXHAUSTED") parseDeadline(section.nextRefreshAt) else null
         }
     val message =
         when {
@@ -36,7 +36,7 @@ internal fun PersonalDeckStatus(section: CatalogSection) {
                         }
                     if (seconds > 0)
                         stringResource(R.string.personal_countdown, seconds / 60, seconds % 60)
-                    else stringResource(R.string.personal_wait_ended)
+                    else stringResource(R.string.personal_refreshing)
                 }
             else -> stringResource(R.string.personal_empty)
         }

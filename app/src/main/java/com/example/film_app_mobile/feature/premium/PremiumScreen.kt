@@ -13,7 +13,11 @@ import com.example.film_app_mobile.feature.premium.botomSheets.PremiumSheet
 import com.example.film_app_mobile.feature.profile.botomSheets.ProtectionSheet
 
 @Composable
-internal fun PremiumRoute(back: () -> Unit, viewModel: PremiumViewModel = hiltViewModel()) {
+internal fun PremiumRoute(
+    back: () -> Unit,
+    viewModel: PremiumViewModel = hiltViewModel(),
+    dailyCompleted: Boolean = false,
+) {
     var document by rememberSaveable { mutableStateOf<Int?>(null) }
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     if (state.purchased) {
@@ -52,6 +56,7 @@ internal fun PremiumRoute(back: () -> Unit, viewModel: PremiumViewModel = hiltVi
                 },
                 viewModel::buy,
                 viewModel::select,
+                dailyCompleted = dailyCompleted,
             ) {
                 document = it
             }

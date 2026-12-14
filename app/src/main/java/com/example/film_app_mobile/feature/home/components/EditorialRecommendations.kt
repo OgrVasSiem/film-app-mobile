@@ -73,28 +73,34 @@ private fun EditorialCard(
     open: (PackDto) -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
+    // Премиум-оформление по спеке AI-дизайнера: градиентная рамка-подложка и замок тем же градиентом.
+    val premiumBrush =
+        Brush.linearGradient(
+            listOf(
+                AppTheme.colors.gold,
+                AppTheme.colors.swipeDislike,
+                AppTheme.colors.later,
+            )
+        )
     Box(
         modifier
             .shadow(6.dp, shape)
             .clip(shape)
-            .background(AppTheme.colors.surface)
+            .then(
+                if (pack.locked) Modifier.background(premiumBrush)
+                else Modifier.background(AppTheme.colors.surface)
+            )
             .clickable { open(pack) }
             .then(
-                if (pack.locked)
-                    Modifier.border(
-                        2.5.dp,
-                        Brush.linearGradient(
-                            listOf(
-                                AppTheme.colors.gold,
-                                AppTheme.colors.holidayBadge,
-                                AppTheme.colors.monthBadge,
-                            )
-                        ),
-                        shape,
-                    )
+                if (pack.locked) Modifier.padding(2.5.dp)
                 else Modifier.border(1.dp, AppTheme.colors.border, shape)
             )
     ) {
+        Box(
+            Modifier.fillMaxSize()
+                .clip(if (pack.locked) RoundedCornerShape(15.dp) else shape)
+                .background(AppTheme.colors.surface)
+        ) {
         if (!pack.coverUrl.isNullOrBlank()) {
             Poster(pack.coverUrl, Modifier.fillMaxSize(), ContentScale.Crop)
         } else {
@@ -132,21 +138,15 @@ private fun EditorialCard(
         if (pack.locked) {
             Box(
                 Modifier.align(Alignment.Center)
-                    .size(56.dp)
+                    .size(44.dp)
                     .shadow(10.dp, CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(AppTheme.colors.gold, AppTheme.colors.holidayBadge)
-                        ),
-                        CircleShape,
-                    )
-                    .padding(14.dp),
+                    .background(premiumBrush, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painterResource(R.drawable.pack_lock),
                     stringResource(R.string.pack_premium_label),
-                    Modifier.fillMaxSize(),
+                    Modifier.size(22.dp),
                     tint = Color.White,
                 )
             }
@@ -163,6 +163,7 @@ private fun EditorialCard(
             style = AppTheme.typography.button.copy(fontSize = 15.sp, lineHeight = 19.sp),
             color = Color.White,
         )
+        }
     }
 }
 

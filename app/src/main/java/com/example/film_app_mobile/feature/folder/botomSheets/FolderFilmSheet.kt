@@ -13,10 +13,18 @@ internal fun FolderFilmSheet(
     folder: String? = null,
     status: String? = null,
     decide: (Long, String) -> Unit = { _, _ -> },
+    rate: (Long, Int?) -> Unit = { _, _ -> },
     dismiss: () -> Unit,
 ) {
     film?.let {
-        FilmDetailSheet(it.ui(), type, folder, dismiss = dismiss, status = status) { target ->
+        FilmDetailSheet(
+            it.ui(),
+            type,
+            folder,
+            dismiss = dismiss,
+            status = status,
+            rate = { value -> rate(it.id, value) },
+        ) { target ->
             decide(it.id, target)
         }
     }

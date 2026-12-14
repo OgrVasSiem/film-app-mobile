@@ -1,5 +1,6 @@
 package com.example.film_app_mobile.feature.deck
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
@@ -32,10 +33,11 @@ internal fun DeckRoute(
     viewModel: DeckViewModel = hiltViewModel(),
     home: () -> Unit = back,
     adsEnabled: Boolean = false,
+    premium: Boolean = false,
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 
-    key(state.contentType) { DeckScreen(deck, back, home, adsEnabled, viewModel, state) }
+    key(state.contentType) { DeckScreen(deck, back, home, adsEnabled, premium, viewModel, state) }
 }
 
 @Composable
@@ -44,6 +46,7 @@ private fun DeckScreen(
     back: () -> Unit,
     home: () -> Unit,
     adsEnabled: Boolean,
+    premium: Boolean,
     viewModel: DeckViewModel,
     state: DeckState,
 ) {
@@ -77,6 +80,25 @@ private fun DeckScreen(
     }
     PackCompletion(state = state, adsEnabled = adsEnabled, home = home)
 
+    val showRating by viewModel.showRatingPrompt.collectAsStateWithLifecycle()
+    if (showRating) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        RatingPromptDialog(
+            onRate = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://www.rustore.ru/catalog/app/com.kinozavr.app"),
+                        )
+                    )
+                }
+                viewModel.acceptRatingPrompt()
+            },
+            onLater = viewModel::dismissRatingPrompt,
+        )
+    }
+
     CatalogDeadline(
         if (deck == DeckSource.Personal)
             state.personalSection?.takeIf { it.state == "EXHAUSTED" }?.nextRefreshAt
@@ -85,8 +107,9 @@ private fun DeckScreen(
                 ?.sections
                 ?.find { it.key == (deck as? DeckSource.Periodic)?.period?.name }
                 ?.nextRefreshAt,
-        { state.request.busy },
+        retryStale = deck == DeckSource.Personal,
     ) {
+        viewModel.viewState.first { !it.request.busy }
         viewModel.load(type = type, deck = deck)
     }
 
@@ -95,6 +118,7 @@ private fun DeckScreen(
             type = type,
             film = state.detail,
             decide = { id, target -> viewModel.choose(type, deck, id, target) },
+            rate = { id, value -> viewModel.rate(type, id, value) },
         ) {
             viewModel.dismissDetails()
         }
@@ -106,8 +130,11 @@ private fun DeckScreen(
             lerp(
                 AppTheme.colors.background,
                 if (downward > 0f) AppTheme.colors.watched
-                else if (drag > 0f) AppTheme.colors.swipeLike else AppTheme.colors.swipeDislike,
-                maxOf(downward, kotlin.math.abs(drag)).coerceIn(0f, 1f) * .28f,
+                else if (downward < 0f) AppTheme.colors.later
+                else if (drag > 0f) AppTheme.colors.swipeLike
+                else if (drag < 0f) AppTheme.colors.swipeDislike
+                else AppTheme.colors.background,
+                maxOf(kotlin.math.abs(downward), kotlin.math.abs(drag)).coerceIn(0f, 1f) * .28f,
             )
 
         Scaffold(
@@ -168,23 +195,29 @@ private fun DeckScreen(
         ) { pad ->
             Column(modifier = Modifier.fillMaxSize().padding(pad)) {
                 if (state.cards.isNotEmpty()) {
-                    DeckCarousel(
-                        cards = visibleCards,
-                        busy = busy,
-                        modifier = Modifier.fillMaxWidth().weight(1f).testTag("swipe-deck"),
-                        type = type,
-                        premium = premiumDeck,
-                        downwardProgress = { downward = it },
-                        progress = { drag = it },
-                        openDetail = { viewModel.details(type, it) },
-                    ) { f, target, reject ->
-                        viewModel.choose(
-                            type = type,
-                            deck = deck,
-                            id = f.id,
-                            target = target,
-                            reject = reject,
-                        )
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        if (deck == DeckSource.Personal)
+                            PersonalDeckBackground(Modifier.matchParentSize())
+                        Column(Modifier.fillMaxSize()) {
+                            DeckCarousel(
+                                cards = visibleCards,
+                                busy = busy,
+                                modifier = Modifier.fillMaxWidth().weight(1f).testTag("swipe-deck"),
+                                type = type,
+                                premium = premiumDeck,
+                                downwardProgress = { downward = it },
+                                progress = { drag = it },
+                                openDetail = { viewModel.details(type, it) },
+                            ) { f, target, reject ->
+                                viewModel.choose(
+                                    type = type,
+                                    deck = deck,
+                                    id = f.id,
+                                    target = target,
+                                    reject = reject,
+                                )
+                            }
+                        }
                     }
 
                     if (
@@ -199,7 +232,7 @@ private fun DeckScreen(
                     deck == DeckSource.Personal &&
                         state.personalSection?.state in setOf("EXHAUSTED", "NEEDS_SELECTION")
                 ) {
-                    PersonalDeckStatus(requireNotNull(state.personalSection))
+                    PersonalDeckStatus(requireNotNull(state.personalSection), premium)
                 } else if (
                     (busy ||
                         state.request ==
@@ -238,5 +271,44 @@ private fun DeckScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PersonalDeckBackground(modifier: Modifier = Modifier) {
+    val accent = AppTheme.colors.accent
+    Box(
+        modifier.background(
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(
+                    accent.copy(alpha = .12f),
+                    androidx.compose.ui.graphics.Color.Transparent,
+                    accent.copy(alpha = .07f),
+                )
+            )
+        )
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val strip = androidx.compose.ui.geometry.Offset(8.dp.toPx(), 0f)
+            val holeWidth = 10.dp.toPx()
+            val holeHeight = 14.dp.toPx()
+            val gap = 12.dp.toPx()
+            val corner = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+            val paint = accent.copy(alpha = .10f)
+            var y = 10.dp.toPx()
+            while (y + holeHeight < size.height) {
+                drawRoundRect(paint, androidx.compose.ui.geometry.Offset(strip.x, y), androidx.compose.ui.geometry.Size(holeWidth, holeHeight), corner)
+                drawRoundRect(paint, androidx.compose.ui.geometry.Offset(size.width - strip.x - holeWidth, y), androidx.compose.ui.geometry.Size(holeWidth, holeHeight), corner)
+                y += holeHeight + gap
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().height(240.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(accent.copy(alpha = .10f), androidx.compose.ui.graphics.Color.Transparent)
+                    )
+                )
+        )
     }
 }

@@ -59,14 +59,14 @@ constructor(
                     films =
                         runCatching { repo.page(type, path, null, null).items }
                             .onFailure(recordFailure).getOrDefault(emptyList())
-                            .take(3)
+                            .take(4)
                             .map { it.ui() }
-                    if (films.size >= 3) break
+                    if (films.size >= 4) break
                 }
                 val left = 600L - (System.currentTimeMillis() - started)
                 if (left > 0) delay(left.milliseconds)
                 _state.update {
-                    it.copy(cards = films, loading = false, failed = films.size < 3, connectionFailed = films.size < 3 && networkFailure, type = type)
+                    it.copy(cards = films, loading = false, failed = films.size < 4, connectionFailed = films.size < 4 && networkFailure, type = type)
                 }
             } catch (_: Exception) {
                 _state.update { it.copy(loading = false, failed = true) }
@@ -92,6 +92,6 @@ constructor(
     }
 
     companion object {
-        val EXPECTED = listOf("WILL_WATCH", "WONT_WATCH", "WATCHED")
+        val EXPECTED = listOf("WILL_WATCH", "WONT_WATCH", "WATCHED", "LATER")
     }
 }

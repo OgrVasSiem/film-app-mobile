@@ -11,9 +11,15 @@ internal fun HomeFilmSheet(
     type: ContentType,
     film: FilmDto?,
     decide: (Long, String) -> Unit = { _, _ -> },
+    rate: (Long, Int?) -> Unit = { _, _ -> },
     dismiss: () -> Unit,
 ) {
     film?.let {
-        FilmDetailSheet(it.ui(), type, dismiss = dismiss) { target -> decide(it.id, target) }
+        FilmDetailSheet(
+            it.ui(),
+            type,
+            dismiss = dismiss,
+            rate = { value -> rate(it.id, value) },
+        ) { target -> decide(it.id, target) }
     }
 }

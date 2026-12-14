@@ -59,7 +59,7 @@ internal fun DeckCarousel(
     val commit by rememberUpdatedState(choose)
     fun settle(target: Float, decision: String?) {
         if (settling || latestBusy) return
-        if (decision != null) vertical = decision == "WATCHED"
+        if (decision != null) vertical = decision == "WATCHED" || decision == "LATER"
         settling = true
         scope.launch {
             animate(position, target, animationSpec = tween(220)) { value, _ -> position = value }
@@ -84,7 +84,8 @@ internal fun DeckCarousel(
         }
 
     val decisionColor =
-        if (vertical) AppTheme.colors.watched
+        if (vertical && position < 0f) AppTheme.colors.later
+        else if (vertical) AppTheme.colors.watched
         else if (position > 0f) AppTheme.colors.swipeLike
         else AppTheme.colors.swipeDislike
 
@@ -112,6 +113,7 @@ internal fun DeckCarousel(
                                         when (decision) {
                                             null -> 0f
                                             "WONT_WATCH" -> -1f
+                                            "LATER" -> -1f
                                             else -> 1f
                                         }
                                     turn(target, decision)
@@ -126,7 +128,7 @@ internal fun DeckCarousel(
     ) {
         val cardWidth = minOf(maxWidth * .92f, maxHeight * .95f * 2f / 3f)
         val cardHeight = cardWidth * 1.5f
-        val lift = (if (vertical) position else abs(position)).coerceIn(0f, 1f)
+        val lift = abs(position).coerceIn(0f, 1f)
         val shape = RoundedCornerShape(26.dp)
         val visible = cards.take(3)
         for ((index, film) in visible.withIndex().reversed()) {
@@ -202,9 +204,11 @@ internal fun DeckCarousel(
         }
 
         if (abs(position) > .02f) {
+            val upward = vertical && position < 0f
             val stampAlpha = (abs(position) * 2.4f).coerceAtMost(1f)
             Row(
                 Modifier.align(
+                        // «Решить позже» и «Уже смотрел» штампуются в одном месте — сверху.
                         if (vertical) Alignment.TopCenter
                         else if (position > 0f) Alignment.TopEnd
                         else Alignment.TopStart
@@ -227,31 +231,40 @@ internal fun DeckCarousel(
             ) {
                 Icon(
                     painterResource(
-                        if (vertical) R.drawable.decision_eye
+                        if (upward) R.drawable.material_schedule
+                        else if (vertical) R.drawable.decision_eye
                         else if (position > 0f) R.drawable.decision_heart
                         else R.drawable.decision_cross
                     ),
                     null,
                     Modifier.size(20.dp),
                     tint =
-                        if (vertical) AppTheme.colors.onWatched
+                        if (upward) AppTheme.colors.onLater
+                        else if (vertical) AppTheme.colors.onWatched
                         else AppTheme.colors.onDecision,
                 )
                 AppText(
                     stringResource(
-                        if (vertical) R.string.watched
+                        if (upward) R.string.later_gesture
+                        else if (vertical) R.string.watched
                         else if (position > 0f) R.string.like_gesture
                         else R.string.dislike_gesture
                     ),
                     style = AppTheme.typography.title,
                     color =
-                        if (vertical) AppTheme.colors.onWatched
+                        if (upward) AppTheme.colors.onLater
+                        else if (vertical) AppTheme.colors.onWatched
                         else AppTheme.colors.onDecision,
                 )
             }
         }
     }
-    DecisionControls(enabled, progress = if (vertical) 0f else position, large = true) { status ->
-        settle(if (status == "WONT_WATCH") -1f else 1f, status)
+    DecisionControls(
+        enabled,
+        progress = if (vertical) 0f else position,
+        verticalProgress = if (vertical) position else 0f,
+        large = true,
+    ) { status ->
+        settle(if (status == "WONT_WATCH" || status == "LATER") -1f else 1f, status)
     }
 }

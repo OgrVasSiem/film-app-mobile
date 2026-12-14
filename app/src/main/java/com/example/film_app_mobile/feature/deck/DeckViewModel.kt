@@ -21,10 +21,15 @@ constructor(
     private val repo: SectionRepository,
     private val profiles: ProfileRepository,
     private val contentTypeStore: ContentTypeDataStore,
+    private val rating: com.example.film_app_mobile.core.dataStore.RatingPromptDataStore,
 ) : ViewModel() {
 
     private val _viewState = MutableStateFlow(DeckState())
     val viewState: StateFlow<DeckState> = _viewState.asStateFlow()
+    private val ratingDismissed = MutableStateFlow(false)
+    val showRatingPrompt: StateFlow<Boolean> =
+        combine(rating.promptVisible, ratingDismissed) { visible, dismissed -> visible && !dismissed }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val request =
         ScreenRequest(viewModelScope) { status -> _viewState.update { it.copy(request = status) } }
 
@@ -39,6 +44,15 @@ constructor(
         }
     }
 
+    fun dismissRatingPrompt() {
+        ratingDismissed.value = true
+    }
+
+    fun acceptRatingPrompt() {
+        ratingDismissed.value = true
+        viewModelScope.launch { rating.markDone() }
+    }
+
     fun dismissDetails() {
         _viewState.update { it.copy(detail = null) }
     }
@@ -46,6 +60,25 @@ constructor(
     fun details(type: ContentType, id: Long) = request.run(autoRetry = true) {
         val film = repo.card(type, id)
         _viewState.update { it.copy(detail = film) }
+    }
+
+    fun rate(type: ContentType, id: Long, value: Int?) = request.run {
+        val previous = viewState.value.detail
+        applyLocalRating(id, value)
+        try {
+            repo.rate(type, id, value)
+        } catch (e: Exception) {
+            _viewState.update { it.copy(detail = previous) }
+            throw e
+        }
+    }
+
+    private fun applyLocalRating(id: Long, value: Int?) {
+        _viewState.update { state ->
+            state.copy(
+                detail = state.detail?.let { if (it.id == id) it.copy(viewerRating = value) else it }
+            )
+        }
     }
 
     fun load(type: ContentType, deck: DeckSource) {
@@ -103,7 +136,7 @@ constructor(
     private suspend fun page(type: ContentType, deck: DeckSource, after: String?) {
         val result =
             try {
-                repo.page(type, repo.deckPath(deck), null, after, viewState.value.cards)
+                repo.page(type, repo.deckPath(deck), null, after, viewState.value.cards, shuffle = true)
             } catch (e: com.example.film_app_mobile.data.error.RequestFailure) {
                 if (e.messageId == com.example.film_app_mobile.R.string.premium_required) {
                     _viewState.update { it.copy(cards = emptyList(), cursor = null) }

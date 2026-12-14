@@ -26,10 +26,15 @@ constructor(
     private val repo: SectionRepository,
     private val profiles: ProfileRepository,
     private val contentTypeStore: ContentTypeDataStore,
+    private val moodStore: com.example.film_app_mobile.core.dataStore.MoodDataStore,
 ) : ViewModel() {
 
     fun selectContentType(type: ContentType) {
         viewModelScope.launch { contentTypeStore.select(type) }
+    }
+
+    fun selectMood(type: ContentType, mood: com.example.film_app_mobile.core.models.Mood) {
+        viewModelScope.launch { moodStore.select(type, mood) }
     }
 
     val changes: StateFlow<Long> = repo.changes
@@ -61,6 +66,21 @@ constructor(
             }
         }
         viewModelScope.launch {
+            moodStore.selection.collect { (type, mood) ->
+                val state = viewState.value
+                if (state.contentType != type || state.mood == mood) return@collect
+                _viewState.update { it.copy(mood = mood, single = null) }
+                if (state.catalog?.sections?.any { it.key == "SINGLE" } == true) {
+                    request.run(autoRetry = true) {
+                        val pick = repo.pick(type, mood.query)
+                        if (viewState.value.mood == mood) {
+                            _viewState.update { it.copy(single = pick) }
+                        }
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
             profiles.changes.collect { profile ->
                 _viewState.update {
                     it.copy(streak = profile?.streakDays, weekActivity = profile?.activeDays.orEmpty())
@@ -80,6 +100,25 @@ constructor(
             _viewState.update { it.copy(detail = film) }
         }
 
+    fun rate(type: ContentType, id: Long, value: Int?) =
+        request.run {
+            val previous = viewState.value.detail
+            _viewState.update { state ->
+                state.copy(
+                    detail =
+                        state.detail?.let {
+                            if (it.id == id) it.copy(viewerRating = value) else it
+                        }
+                )
+            }
+            try {
+                repo.rate(type, id, value)
+            } catch (e: Exception) {
+                _viewState.update { it.copy(detail = previous) }
+                throw e
+            }
+        }
+
     fun load(type: ContentType) {
         if (viewState.value.contentType != type) return
         request.run(autoRetry = true) {
@@ -95,12 +134,19 @@ constructor(
         val started = System.currentTimeMillis()
         val catalog = repo.catalog(type)
         val pick =
-            if (refreshSingle && catalog.sections.any { it.key == "SINGLE" }) repo.pick(type)
+            if (refreshSingle && catalog.sections.any { it.key == "SINGLE" })
+                repo.pick(type, viewState.value.mood.query)
             else null
+        val later =
+            runCatching { repo.overview(type).sections["LATER"]?.totalCount }.getOrNull()
         val left = holdMillis - (System.currentTimeMillis() - started)
         if (left > 0) delay(left.milliseconds)
         _viewState.update {
-            it.copy(catalog = catalog, single = if (refreshSingle) pick else it.single)
+            it.copy(
+                catalog = catalog,
+                single = if (refreshSingle) pick else it.single,
+                laterCount = later ?: it.laterCount,
+            )
         }
 
         profiles.fresh()

@@ -103,7 +103,7 @@ internal fun AppBottomSheet(
 }
 
 @Composable
-private fun SheetCloseButton(dismiss: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SheetCloseButton(dismiss: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = dismiss, modifier = modifier) {
         Icon(
             painterResource(R.drawable.sheet_x),

@@ -53,6 +53,21 @@ constructor(
         _viewState.update { it.copy(detail = film) }
     }
 
+    fun rate(type: ContentType, id: Long, value: Int?) = request.run {
+        val previous = viewState.value.detail
+        _viewState.update { state ->
+            state.copy(
+                detail = state.detail?.let { if (it.id == id) it.copy(viewerRating = value) else it }
+            )
+        }
+        try {
+            repo.rate(type, id, value)
+        } catch (e: Exception) {
+            _viewState.update { it.copy(detail = previous) }
+            throw e
+        }
+    }
+
     private fun show(overview: Overview) {
         _viewState.update { state ->
             state.copy(

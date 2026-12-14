@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import com.example.film_app_mobile.analytics.TrackScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.film_app_mobile.components.RequestFeedback
@@ -16,6 +17,7 @@ import com.example.film_app_mobile.feature.auth.state.AuthState
 internal fun AuthRoute(viewModel: AuthViewModel = hiltViewModel()) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
 
+    TrackScreen(if (state.existingAccount) "login" else "welcome")
     AuthScreenContent(state = state, viewModel = viewModel)
 }
 

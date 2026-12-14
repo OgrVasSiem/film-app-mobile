@@ -91,8 +91,8 @@
 
     <string name="archive_n">Архив · %1$d</string>
     <string name="see_all">Смотреть всё</string>
-    <string name="like_gesture">НРАВИТСЯ</string>
-    <string name="dislike_gesture">НЕ НРАВИТСЯ</string>
+    <string name="like_gesture">БУДУ СМОТРЕТЬ</string>
+    <string name="dislike_gesture">НЕ БУДУ СМОТРЕТЬ</string>
     <string name="archive_title">Архив</string>
     <string name="account_start">Начать</string>
     <string name="existing_account">У меня уже есть аккаунт</string>
@@ -248,7 +248,7 @@
     <string name="personal_remaining">Осталось карточек: %1$d</string>
     <string name="personal_countdown">Следующая подборка через %1$02d:%2$02d</string>
     <string name="personal_empty">Пока нет подходящих рекомендаций</string>
-    <string name="personal_wait_ended">Время ожидания истекло</string>
+    <string name="personal_refreshing">Обновляем подборку…</string>
     <string name="choose_login_first">Выберите новый логин перед установкой пароля</string>
     <string name="invalid_current">Неверный текущий пароль</string>
     <string name="current_password">Текущий пароль</string>
@@ -279,7 +279,8 @@
     <string name="exhausted_body">Все карточки здесь уже разобраны. Новые появятся по расписанию — а пока загляните в другие подборки или свою библиотеку.</string>
     <string name="detail_expand">Развернуть описание</string>
     <string name="detail_collapse">Свернуть описание</string>
-    <string name="detail_status">Ваш статус</string>
+    <string name="open_full_poster">Открыть постер целиком</string>
+    <string name="daily_premium_offer">Подборка пройдена. Откройте Premium, чтобы получать больше фильмов и сериалов в разделе «На каждый день».</string>
     <string name="onboarding_title">Обучение</string>
     <string name="onboarding_skip">Пропустить</string>
     <string name="onboarding_step1_title">Свайп вправо</string>
@@ -302,4 +303,74 @@
     <string name="welcome_choose_body">Вправо — хочу посмотреть. Влево — пропустить.</string>
     <string name="welcome_save">Собери свою библиотеку</string>
     <string name="welcome_save_body">Возвращайся к планам и отмечай, что уже посмотрел.</string>
+    <string name="rating_title">Оцените Кинозавр</string>
+    <string name="rating_text">Понравилось подбирать кино? Поставьте оценку в RuStore — это очень поможет приложению.</string>
+    <string name="rating_accept">Оценить</string>
+    <string name="rating_later">Позже</string>
+    <string name="detail_where_watch">Где смотреть онлайн</string>
+    <string name="home_evening_pick">Что смотрим вечером?</string>
+    <string name="mood_any">Что угодно</string>
+    <string name="mood_gripping">Захватывающий</string>
+    <string name="mood_cozy">Уютный</string>
+    <string name="mood_funny">Смешной</string>
+    <string name="mood_emotional">Эмоциональный</string>
+    <string name="mood_dark">Мрачный</string>
+    <string name="mood_smart">Умное</string>
+    <string name="mood_epic">Эпичное</string>
+    <string name="mood_select">Настроение</string>
+    <string name="pick_because">Потому что вы посмотрели „%1$s“</string>
+    <string name="pick_done_film">Этот фильм появится у вас в библиотеке, возвращайтесь завтра за новым фильмом</string>
+    <string name="pick_done_series">Этот сериал появится у вас в библиотеке, возвращайтесь завтра за новым сериалом</string>
+    <string name="later_folder">Ожидают решения</string>
+    <string name="decide_later">Решить позже</string>
+    <string name="later_gesture">РЕШИТЬ ПОЗЖЕ</string>
+    <string name="later_badge_cd">Ожидают решения</string>
+    <string name="empty_later_hint">Свайпните карточку вверх в подборке — она будет ждать решения здесь.</string>
+    <string name="onboarding_step4_title">Свайп вверх</string>
+    <string name="onboarding_step4_text">Попробуйте свайп вверх — «Решить позже». Карточка будет ждать решения в библиотеке.</string>
+    <string name="detail_user_rating">Оценка зрителей</string>
+    <string name="detail_country">Страна</string>
+    <string name="detail_age">Возрастной рейтинг</string>
+    <string name="detail_premiere_label">Премьера</string>
+    <string name="detail_kp_rating">Рейтинг Кинопоиска</string>
+    <string name="your_rating">Ваша оценка</string>
+    <string name="rating_value">%1$.1f</string>
+    <string name="rating_kp_label">Оценка кинопоиска</string>
+    <string name="rating_own_label">Твоя оценка</string>
+    <string name="rating_kp_short">Кинопоиск</string>
+    <string name="rating_change">Изменить</string>
+    <string name="rate_dialog_title">Оцените фильм</string>
+    <string name="rate_dialog_hint">Повторный тап по своей звезде снимет оценку</string>
+    <string name="save">Сохранить</string>
+    <string name="detail_about">О фильме</string>
+    <string name="decide_wont_short">Не буду</string>
+    <string name="decide_watched_short">Смотрел</string>
+    <string name="decide_will_short">Буду</string>
+    <string name="decide_later_short">Позже</string>
+    <plurals name="folder_items_films">
+        <item quantity="one">%d фильм</item>
+        <item quantity="few">%d фильма</item>
+        <item quantity="many">%d фильмов</item>
+        <item quantity="other">%d фильмов</item>
+    </plurals>
+    <plurals name="folder_items_series">
+        <item quantity="one">%d сериал</item>
+        <item quantity="few">%d сериала</item>
+        <item quantity="many">%d сериалов</item>
+        <item quantity="other">%d сериалов</item>
+    </plurals>
+    <string name="user_rating_value">★ %1$.1f</string>
+    <string name="rate_action_cd">Поставить оценку</string>
+    <plurals name="rating_votes">
+        <item quantity="one">%d оценка</item>
+        <item quantity="few">%d оценки</item>
+        <item quantity="many">%d оценок</item>
+        <item quantity="other">%d оценок</item>
+    </plurals>
+    <plurals name="day_cards_left">
+        <item quantity="one">Осталась %d карточка</item>
+        <item quantity="few">Осталось %d карточки</item>
+        <item quantity="many">Осталось %d карточек</item>
+        <item quantity="other">Осталось %d карточек</item>
+    </plurals>
 </resources>

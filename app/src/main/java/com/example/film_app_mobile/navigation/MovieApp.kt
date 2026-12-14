@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.*
 import androidx.navigation3.ui.NavDisplay
+import com.example.film_app_mobile.core.models.DeckSource
+import com.example.film_app_mobile.analytics.TrackScreen
 import com.example.film_app_mobile.ads.StickyBanner
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.feature.auth.AuthRoute
@@ -18,11 +20,20 @@ import com.example.film_app_mobile.feature.profile.ProfileRoute
 import com.example.film_app_mobile.feature.settings.SettingsRoute
 
 @Composable
-internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false) =
+internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false, premium: Boolean = false) =
     key(signedIn) {
         val stack = rememberNavBackStack(if (signedIn) Page.Home else Page.Auth)
         val current = stack.last()
-        val premiumOpen = current == Page.Premium
+        when (current) {
+            Page.Home -> TrackScreen("home")
+            Page.Library -> TrackScreen("library")
+            Page.Profile -> TrackScreen("profile")
+            Page.Settings -> TrackScreen("settings")
+            is Page.Deck -> TrackScreen("deck")
+            is Page.Folder -> TrackScreen("library_folder")
+            is Page.Premium -> TrackScreen("premium")
+        }
+        val premiumOpen = current is Page.Premium
         fun show(page: Page) {
             if (stack.last() == page) return
             while (stack.size > 1) stack.removeAt(stack.lastIndex)
@@ -55,7 +66,15 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false) =
                         entry<Page.Home> {
                             HomeScreen(
                                 open = { deck -> stack.add(Page.Deck(deck)) },
-                                openPremium = { stack.add(Page.Premium) },
+                                openPremium = { stack.add(Page.Premium()) },
+                                openDailyPremium = { stack.add(Page.Premium(dailyCompleted = true)) },
+                                openLater = {
+                                    stack.add(
+                                        Page.Folder(
+                                            com.example.film_app_mobile.core.models.LibraryFolder.LATER
+                                        )
+                                    )
+                                },
                             )
                         }
                         entry<Page.Library> {
@@ -68,7 +87,15 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false) =
                                     if (stack.lastOrNull() is Page.Deck)
                                         stack.removeAt(stack.lastIndex)
                                 },
-                                home = { show(Page.Home) },
+                                home = {
+                                    if (stack.lastOrNull() is Page.Deck) {
+                                        show(Page.Home)
+                                        if (it.deck is DeckSource.Periodic && !premium) {
+                                            stack.add(Page.Premium(dailyCompleted = true))
+                                        }
+                                    }
+                                },
+                                premium = premium,
                                 adsEnabled = adsEnabled,
                             )
                         }
@@ -81,7 +108,7 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false) =
                                     show(Page.Library)
                                     stack.add(Page.Folder(folder))
                                 },
-                                openPremium = { stack.add(Page.Premium) },
+                                openPremium = { stack.add(Page.Premium()) },
                                 openSettings = { stack.add(Page.Settings) },
                             )
                         }
@@ -98,9 +125,10 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false) =
             if (signedIn && current !is Page.Deck)
                 BottomAppBar(if (premiumOpen) stack[stack.lastIndex - 1] else current, ::show)
             if (signedIn && adsEnabled) StickyBanner()
-            if (premiumOpen)
+            if (current is Page.Premium)
                 com.example.film_app_mobile.feature.premium.PremiumRoute(
-                    back = { stack.removeAt(stack.lastIndex) }
+                    back = { stack.removeAt(stack.lastIndex) },
+                    dailyCompleted = current.dailyCompleted,
                 )
         }
     }

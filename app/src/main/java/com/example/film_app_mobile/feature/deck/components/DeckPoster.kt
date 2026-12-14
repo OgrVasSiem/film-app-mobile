@@ -49,6 +49,8 @@ internal fun DeckPoster(movie: Film, type: ContentType, openDetail: ((Long) -> U
                 )
         )
 
+        PosterRating(movie.rating, Modifier.align(Alignment.TopStart), movie.userRating)
+
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -79,16 +81,6 @@ internal fun DeckPoster(movie: Film, type: ContentType, openDetail: ((Long) -> U
                             ),
                         color = Color.White.copy(alpha = .72f),
                     )
-                movie.rating?.let {
-                    AppText(
-                        stringResource(R.string.detail_stars, it),
-                        Modifier.clip(RoundedCornerShape(8.dp))
-                            .background(Color.White.copy(alpha = .14f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                        style = AppTheme.typography.caption,
-                        color = AppTheme.colors.gold,
-                    )
-                }
             }
 
             val genres = movie.genres.filter(String::isNotBlank).take(3)

@@ -27,7 +27,13 @@ class CatalogOwnerTest {
         val auth = AuthRepository(account, stack.retrofit.create(AuthApi::class.java))
         val profiles = ProfileRepository(account, api)
         val repo = SectionRepository(account, stack)
-        val home = HomeViewModel(repo, profiles, store)
+        val home =
+            HomeViewModel(
+                repo,
+                profiles,
+                store,
+                com.example.film_app_mobile.core.dataStore.MoodDataStore(context, account, store),
+            )
         val library = LibraryViewModel(repo, store)
         suspend fun checkType(type: ContentType) {
             Assert.assertEquals(type, store.selection.first())

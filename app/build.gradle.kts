@@ -1,6 +1,8 @@
 import java.util.Properties
 
 plugins {
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -34,8 +36,8 @@ android {
         applicationId = "com.kinozavr.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "PREMIUM_ENABLED", "true")
         buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", ruStoreProperty("RUSTORE_CONSOLE_APP_ID"))
@@ -106,7 +108,13 @@ kotlin {
     }
 }
 
+tasks.matching { it.name == "processDebugGoogleServices" }.configureEach { enabled = false }
+
 dependencies {
+    releaseImplementation(platform(libs.firebase.bom))
+    releaseImplementation(libs.firebase.analytics)
+    releaseImplementation(libs.firebase.crashlytics)
+
     implementation(project(":core:designsystem"))
     implementation(project(":core:network"))
     implementation(project(":core:storage"))

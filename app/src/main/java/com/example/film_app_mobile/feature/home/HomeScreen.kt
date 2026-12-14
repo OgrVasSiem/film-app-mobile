@@ -1,13 +1,26 @@
 package com.example.film_app_mobile.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -46,12 +59,15 @@ import com.example.film_app_mobile.feature.home.components.HomeDaily
 import com.example.film_app_mobile.feature.home.components.HomeStreakBadge
 import com.example.film_app_mobile.feature.home.components.SectionsForYou
 import com.example.film_app_mobile.feature.home.state.HomeState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.drop
 
 @Composable
 internal fun HomeScreen(
     open: (DeckSource) -> Unit,
     openPremium: () -> Unit,
+    openDailyPremium: () -> Unit = openPremium,
+    openLater: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
@@ -60,6 +76,8 @@ internal fun HomeScreen(
         HomeScreenContent(
             open = open,
             openPremium = openPremium,
+            openDailyPremium = openDailyPremium,
+            openLater = openLater,
             viewModel = viewModel,
             state = state,
         )
@@ -70,13 +88,14 @@ internal fun HomeScreen(
 private fun HomeScreenContent(
     open: (DeckSource) -> Unit,
     openPremium: () -> Unit,
+    openDailyPremium: () -> Unit,
+    openLater: () -> Unit,
     viewModel: HomeViewModel,
     state: HomeState,
 ) {
     val type = state.contentType ?: com.example.film_app_mobile.core.models.ContentType.FILM
     var showStreak by remember { mutableStateOf(false) }
     var exhausted by remember { mutableStateOf<Period?>(null) }
-    var personalExhausted by remember { mutableStateOf(false) }
     var completedPack by
         remember { mutableStateOf<com.example.film_app_mobile.core.network.dto.PackDto?>(null) }
 
@@ -85,16 +104,29 @@ private fun HomeScreenContent(
         onPauseOrDispose {}
     }
 
-    LaunchedEffect(viewModel, type) { viewModel.changes.drop(1).collect { viewModel.load(type) } }
+    LaunchedEffect(viewModel, type) {
+        viewModel.changes.drop(1).collect {
+            viewModel.viewState.first { !it.request.busy }
+            viewModel.load(type)
+        }
+    }
 
     val deadlines =
         state.catalog?.sections.orEmpty().mapNotNull { section ->
             section.nextRefreshAt.takeIf {
-                section.key != "FOR_YOU" || section.state == "EXHAUSTED"
+                section.key != "EDITORIAL" && (section.key != "FOR_YOU" || section.state == "EXHAUSTED")
             }
         } + listOfNotNull(state.single?.nextRefreshAt)
     deadlines.distinct().forEach { deadline ->
-        key(deadline) { CatalogDeadline(deadline, { state.request.busy }) { viewModel.load(type) } }
+        key(deadline) {
+            val personal = state.catalog?.sections?.any {
+                it.key == "FOR_YOU" && it.state == "EXHAUSTED" && it.nextRefreshAt == deadline
+            } == true
+            CatalogDeadline(deadline, retryStale = personal) {
+                viewModel.viewState.first { !it.request.busy }
+                viewModel.load(type)
+            }
+        }
     }
 
     RequestFeedback(state.request, viewModel.request::retry, state.catalog != null) {
@@ -102,6 +134,7 @@ private fun HomeScreenContent(
             type = type,
             film = state.detail,
             decide = { id, target -> viewModel.choose(type, id, target) },
+            rate = { id, value -> viewModel.rate(type, id, value) },
         ) {
             viewModel.dismissDetails()
         }
@@ -113,12 +146,17 @@ private fun HomeScreenContent(
                 AppTopBar(
                     title = stringResource(R.string.app_name),
                     action = {
-                        state.streak?.let {
-                            HomeStreakBadge(
-                                days = it,
-                                modifier = Modifier.padding(end = 12.dp),
-                                onClick = { showStreak = true },
-                            )
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            (state.laterCount ?: 0L).takeIf { it > 0 }?.let { count ->
+                                LaterBadge(count = count, onClick = openLater)
+                            }
+                            state.streak?.let {
+                                HomeStreakBadge(
+                                    days = it,
+                                    modifier = Modifier.padding(end = 12.dp),
+                                    onClick = { showStreak = true },
+                                )
+                            }
                         }
                     },
                 )
@@ -135,6 +173,20 @@ private fun HomeScreenContent(
 
                 val sections = state.catalog?.sections?.associateBy { it.key } ?: mapOf()
 
+                DailyRecommendation(
+                    single = state.single,
+                    onClickDetails = { type, id -> viewModel.details(type = type, id = id) },
+                    contentType = type,
+                    busy = state.catalog == null || state.request.busy,
+                    mood = state.mood,
+                    onMood = { viewModel.selectMood(type, it) },
+                    onClickChoose = { type, id, target ->
+                        viewModel.choose(type = type, id = id, target = target)
+                    },
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
                 AppText(
                     text = stringResource(R.string.home_daily),
                     style = AppTheme.typography.title,
@@ -150,7 +202,10 @@ private fun HomeScreenContent(
                             period = period,
                             open = open,
                             section = section,
-                            onExhausted = { exhausted = period },
+                            onExhausted = {
+                                if (state.hasPremium == false) openDailyPremium()
+                                else exhausted = period
+                            },
                         )
                     }
                 }
@@ -161,23 +216,11 @@ private fun HomeScreenContent(
                         section = section,
                         modifier = Modifier.padding(top = 24.dp),
                         open = open,
-                        onExhausted = { personalExhausted = true },
+                        premium = state.hasPremium != false,
                     )
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
-
-                DailyRecommendation(
-                    single = state.single,
-                    onClickDetails = { type, id -> viewModel.details(type = type, id = id) },
-                    contentType = type,
-                    busy = state.catalog == null || state.request.busy,
-                    onClickChoose = { type, id, target ->
-                        viewModel.choose(type = type, id = id, target = target)
-                    },
-                )
-
-                Spacer(Modifier.height(12.dp))
 
                 EditorialRecommendations(
                     state.catalog?.packs.orEmpty().filter {
@@ -203,14 +246,6 @@ private fun HomeScreenContent(
             dismiss = { exhausted = null },
         )
     }
-    if (personalExhausted)
-        AppAlertDialog(
-            stringResource(R.string.exhausted_title),
-            stringResource(R.string.exhausted_body),
-            icon = R.drawable.material_check_circle,
-            iconTint = AppTheme.colors.swipeLike,
-            dismiss = { personalExhausted = false },
-        )
     completedPack?.let {
         AppAlertDialog(
             stringResource(R.string.exhausted_title),
@@ -218,6 +253,34 @@ private fun HomeScreenContent(
             icon = R.drawable.pack_medal,
             iconTint = androidx.compose.ui.graphics.Color.Unspecified,
             dismiss = { completedPack = null },
+        )
+    }
+}
+
+// Пилюля в парном стиле с HomeStreakBadge (спека AI-дизайнера, главная).
+@Composable
+private fun LaterBadge(count: Long, onClick: () -> Unit) {
+    Row(
+        Modifier.padding(end = 8.dp)
+            .height(40.dp)
+            .clip(RoundedCornerShape(50))
+            .background(AppTheme.colors.later.copy(alpha = .15f))
+            .border(1.dp, AppTheme.colors.later.copy(alpha = .25f), RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            painterResource(R.drawable.material_schedule),
+            stringResource(R.string.later_badge_cd),
+            Modifier.size(18.dp),
+            tint = AppTheme.colors.later,
+        )
+        AppText(
+            if (count > 99) "99+" else count.toString(),
+            style = AppTheme.typography.cardTitle,
+            color = AppTheme.colors.later,
         )
     }
 }

@@ -27,6 +27,8 @@ data class FilmPick(
     val source: String,
     val completedToday: Boolean = false,
     val nextRefreshAt: String? = null,
+    val mood: String? = null,
+    val becauseFilm: String? = null,
 )
 
 @Serializable data class Overview(val sections: Map<String, Section>)

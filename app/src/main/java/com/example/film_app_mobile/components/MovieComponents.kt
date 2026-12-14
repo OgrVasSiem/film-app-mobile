@@ -25,6 +25,10 @@ internal fun metadata(movie: Film, type: ContentType = ContentType.FILM) =
     listOfNotNull(
             movie.year?.toString(),
             movie.durationMinutes?.let { stringResource(type.durationLabel, it) },
+            movie.countries.filter(String::isNotBlank)
+                .joinToString(", ")
+                .takeIf(String::isNotEmpty),
+            movie.ageRating?.takeIf(String::isNotBlank),
         )
         .joinToString(stringResource(R.string.metadata_separator))
 

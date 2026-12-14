@@ -22,8 +22,6 @@ constructor(
     private val contentTypeStore: ContentTypeDataStore,
 ) : ViewModel() {
 
-    val changes: StateFlow<Long> = repo.changes
-
     private val _viewState = MutableStateFlow(FolderState())
     val viewState: StateFlow<FolderState> = _viewState.asStateFlow()
 
@@ -48,6 +46,63 @@ constructor(
     fun details(type: ContentType, id: Long) = request.run(autoRetry = true) {
         val film = repo.card(type, id)
         _viewState.update { it.copy(detail = film, detailStatus = null) }
+    }
+
+    fun rate(type: ContentType, id: Long, value: Int?) = request.run {
+        val previous = viewState.value.detail
+        _viewState.update { state ->
+            state.copy(
+                detail = state.detail?.let { if (it.id == id) it.copy(viewerRating = value) else it }
+            )
+        }
+        try {
+            repo.rate(type, id, value)
+        } catch (e: Exception) {
+            _viewState.update { it.copy(detail = previous) }
+            throw e
+        }
+    }
+
+    fun openRating(type: ContentType, id: Long) = request.run(autoRetry = true) {
+        val film = repo.card(type, id)
+        _viewState.update { it.copy(ratingFor = film) }
+    }
+
+    fun closeRating() {
+        _viewState.update { it.copy(ratingFor = null) }
+    }
+
+    fun rateFromList(type: ContentType, id: Long, value: Int?) = request.run {
+        val previousViewer = viewState.value.ratingFor?.viewerRating
+        repo.rate(type, id, value)
+        _viewState.update { state ->
+            state.copy(
+                ratingFor = null,
+                cards =
+                    state.cards.map { card ->
+                        if (card.id == id)
+                            card.copy(
+                                userRating = recomputeAggregate(card.userRating, previousViewer, value),
+                                viewerRating = value,
+                            )
+                        else card
+                    },
+            )
+        }
+    }
+
+    private fun recomputeAggregate(
+        aggregate: com.example.film_app_mobile.core.network.dto.UserRatingDto?,
+        old: Int?,
+        new: Int?,
+    ): com.example.film_app_mobile.core.network.dto.UserRatingDto? {
+        var votes = aggregate?.votes ?: 0L
+        var sum = (aggregate?.value ?: 0.0) * votes
+        if (old != null) { sum -= old; votes -= 1 }
+        if (new != null) { sum += new; votes += 1 }
+        return if (votes > 0)
+            com.example.film_app_mobile.core.network.dto.UserRatingDto(sum / votes, votes)
+        else null
     }
 
     fun load(type: ContentType, status: String) {
@@ -115,9 +170,23 @@ constructor(
                 _viewState.update { it.copy(savingDecision = false) }
             }
             _viewState.update { state ->
-                if (state.detail?.id == id) state.copy(detailStatus = target) else state
+                state.copy(
+                    detailStatus = if (state.detail?.id == id) target else state.detailStatus,
+                    cards = if (target == status) state.cards else state.cards.filterNot { it.id == id },
+                )
             }
-            _viewState.update { state -> state.copy(cards = state.cards.filterNot { it.id == id }) }
-            request.continueWith { refresh(type, status) }
+            if (target == status) {
+                // A second action in the open sheet can move the film back into this folder.
+                // Reconcile its server sort position without replacing the list with page one.
+                request.continueWith {
+                    val filter = viewState.value
+                    val count = filter.cards.size + 1
+                    var result = repo.page(type, "library/page", status, null, genre = filter.genre, sort = filter.sort)
+                    while (result.items.size < count && result.nextCursor != null) {
+                        result = repo.page(type, "library/page", status, result.nextCursor, result.items, filter.genre, filter.sort)
+                    }
+                    _viewState.update { it.copy(cards = result.items, cursor = result.nextCursor) }
+                }
+            }
         }
 }

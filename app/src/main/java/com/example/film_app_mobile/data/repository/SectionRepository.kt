@@ -5,7 +5,9 @@ import com.example.film_app_mobile.core.models.DeckSource
 import com.example.film_app_mobile.core.network.NetworkStack
 import com.example.film_app_mobile.core.network.api.SectionApi
 import com.example.film_app_mobile.core.network.dto.DecisionDto
+import com.example.film_app_mobile.core.network.dto.FilmPageDto
 import com.example.film_app_mobile.core.network.dto.FilmDto
+import com.example.film_app_mobile.core.network.dto.RatingBody
 import com.example.film_app_mobile.data.session.AccountSession
 import javax.inject.Inject
 import retrofit2.HttpException
@@ -36,8 +38,8 @@ constructor(private val account: AccountSession, stack: NetworkStack) {
                 .map { it.posterUrl }
         }
 
-    suspend fun pick(type: ContentType) =
-        account.operation { api.pick(root(type) + "recommendations/film", auth) }
+    suspend fun pick(type: ContentType, mood: String? = null) =
+        account.operation { api.pick(root(type) + "recommendations/film", auth, mood) }
 
     suspend fun overview(type: ContentType) =
         account.operation { api.overview(root(type) + "library/overview", auth) }
@@ -53,17 +55,35 @@ constructor(private val account: AccountSession, stack: NetworkStack) {
         previous: List<FilmDto> = emptyList(),
         genre: String? = null,
         sort: String? = null,
+        shuffle: Boolean = false,
     ) =
         account.operation {
             val url = root(type) + path
-            try {
-                val result = api.page(url, auth, 10, cursor, status, genre, sort)
-                if (cursor == null) result
-                else result.copy(items = (previous + result.items).distinctBy { it.id })
+            val result = try {
+                api.page(url, auth, 10, cursor, status, genre, sort)
             } catch (error: HttpException) {
                 if (cursor == null || error.code() !in listOf(400, 409)) throw error
-                api.page(url, auth, 10, null, status, genre, sort)
+                val first = api.page(url, auth, 10, null, status, genre, sort)
+                return@operation if (shuffle) first.shuffleNewCards(previous) else first
             }
+            if (shuffle && cursor == null) return@operation result.shuffleNewCards(previous)
+            val incoming = if (shuffle) result.items.shuffled() else result.items
+            val items = if (cursor == null) incoming else previous + incoming
+            result.copy(items = items.distinctBy { it.id })
+        }
+
+    private fun FilmPageDto.shuffleNewCards(previous: List<FilmDto>): FilmPageDto {
+        val incoming = items.associateBy { it.id }.toMutableMap()
+        val retained = previous.mapNotNull { incoming.remove(it.id) }
+        return copy(items = retained + incoming.values.shuffled())
+    }
+
+    suspend fun rate(type: ContentType, id: Long, value: Int?) =
+        account.operation {
+            val url = root(type) + "ratings/$id"
+            if (value == null) api.reset(url, auth) else api.rate(url, auth, RatingBody(value))
+            // Другие экраны (главная, библиотека) подтягивают свежий агрегат по этому сигналу.
+            catalogChanged()
         }
 
     suspend fun decide(type: ContentType, id: Long, status: String?) =

@@ -39,7 +39,7 @@ class PersonalDeckDeviceTest {
             val account = AccountSession(activity, stack.retrofit.create(ProfileApi::class.java), UUID.randomUUID().toString())
             try {
                 runBlocking { account.start(SessionDto("fixture", ProfileDto(1, "fixture", false, true, false, 0))) }
-                val films = (1L..3L).map {
+                val films = (1L..4L).map {
                     FilmDto(it, "Film $it", "", null, null, null, emptyList(), null, emptyList())
                 }
                 server.enqueue(MockResponse.Builder().body("""{"packs":[]}""").build())
@@ -47,7 +47,7 @@ class PersonalDeckDeviceTest {
                 val vm = com.example.film_app_mobile.feature.onboarding.OnboardingViewModel(
                     SectionRepository(account, stack), ContentTypeDataStore(activity, account)
                 )
-                compose.waitUntil(5000) { vm.state.value.cards.size == 3 }
+                compose.waitUntil(5000) { vm.state.value.cards.size == 4 }
                 var done = false
                 compose.runOnUiThread {
                     activity.setContent {
@@ -60,8 +60,11 @@ class PersonalDeckDeviceTest {
                     compose.onNodeWithContentDescription(activity.getString(label)).assertIsDisplayed().performClick()
                     compose.waitUntil(5000) { vm.state.value.step == step + 1 }
                 }
+                // Четвёртый шаг — свайп вверх («Решить позже») по карусели.
+                compose.onNodeWithTag("onboarding-carousel", useUnmergedTree = true)
+                    .performTouchInput { swipeUp() }
                 compose.waitUntil(5000) { done }
-                assertEquals(3, vm.state.value.step)
+                assertEquals(4, vm.state.value.step)
                 assertEquals("GET", server.takeRequest().method)
                 assertEquals("GET", server.takeRequest().method)
                 assertNull(server.takeRequest(500, java.util.concurrent.TimeUnit.MILLISECONDS))
@@ -96,7 +99,7 @@ class PersonalDeckDeviceTest {
                         val catalog = CatalogDto(emptyList(), sections = listOf(section))
                         server.enqueue(MockResponse.Builder().body(stack.json.encodeToString(catalog)).build())
                         page(1L..10L, "next")
-                        val vm = DeckViewModel(SectionRepository(account, stack), ProfileRepository(account, api), store)
+                        val vm = DeckViewModel(SectionRepository(account, stack), ProfileRepository(account, api), store, com.example.film_app_mobile.core.dataStore.RatingPromptDataStore(activity))
                         var backs = 0
                         var completions = 0
                         compose.runOnUiThread {
@@ -171,6 +174,29 @@ class PersonalDeckDeviceTest {
     }
 
     @Test
+    fun premiumHidesCountdownAndDeadlineRefreshesWithoutAnotherGesture() {
+        val section = mutableStateOf(
+            CatalogSection("FOR_YOU", "EXHAUSTED", 0, (Clock.System.now() + 2.seconds).toString())
+        )
+        var refreshes = 0
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                AppTheme {
+                    SectionsForYou(emptyList(), section.value, {}, premium = true)
+                    com.example.film_app_mobile.components.CatalogDeadline(section.value.nextRefreshAt) {
+                        refreshes++
+                        section.value = CatalogSection("FOR_YOU", "READY", 8)
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Следующая подборка через", substring = true).assertDoesNotExist()
+        compose.waitUntil(8000) { section.value.state == "READY" }
+        compose.onNodeWithText(compose.activity.getString(R.string.personal_remaining, 8)).assertIsDisplayed()
+        assertEquals(1, refreshes)
+    }
+
+    @Test
     fun finalPersonalDecisionTriggersExitOnce() {
         var exits = 0
         val activity = compose.activity
@@ -229,6 +255,7 @@ class PersonalDeckDeviceTest {
                     SectionRepository(session, stack),
                     ProfileRepository(session, api),
                     ContentTypeDataStore(activity, session),
+                    com.example.film_app_mobile.core.dataStore.RatingPromptDataStore(activity),
                 )
             fun awaitCard(id: Long) =
                 compose.waitUntil(10000) {

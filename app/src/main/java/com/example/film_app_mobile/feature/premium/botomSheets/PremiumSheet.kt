@@ -30,6 +30,7 @@ internal fun PremiumSheet(
     dismiss: () -> Unit,
     buy: () -> Unit,
     select: (PremiumTerm) -> Unit,
+    dailyCompleted: Boolean = false,
     openDocument: (Int) -> Unit,
 ) {
     if (state.active) {
@@ -39,7 +40,7 @@ internal fun PremiumSheet(
     AppBottomSheet(
         dismiss = dismiss,
         title = stringResource(R.string.premium_sheet_title),
-        subtitle = stringResource(R.string.premium_subtitle),
+        subtitle = stringResource(if (dailyCompleted) R.string.daily_premium_offer else R.string.premium_subtitle),
         footer = { PurchaseFooter(!state.request.busy, buy, state.request.error ?: state.notice, openDocument) },
     ) {
         HorizontalDivider(color = AppTheme.colors.border)

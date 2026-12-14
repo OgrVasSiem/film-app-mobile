@@ -1,9 +1,15 @@
 package com.example.film_app_mobile
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.example.film_app_mobile.core.network.NetworkStack
 import com.yandex.mobile.ads.common.YandexAds
 import dagger.hilt.android.HiltAndroidApp
 import java.io.File
+import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -11,10 +17,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
-class ClickerApplication : Application() {
+class ClickerApplication : Application(), SingletonImageLoader.Factory {
+    @Inject lateinit var networkStack: NetworkStack
+
     private val initialization = CompletableDeferred<Unit>()
     internal val adsReady: Deferred<Unit>
         get() = initialization
+
+    // Загрузка картинок идёт через общий сетевой стек (с DoH-фолбэком DNS).
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components {
+                add(OkHttpNetworkFetcherFactory(callFactory = { networkStack.client }))
+            }
+            .build()
 
     override fun onCreate() {
         super.onCreate()

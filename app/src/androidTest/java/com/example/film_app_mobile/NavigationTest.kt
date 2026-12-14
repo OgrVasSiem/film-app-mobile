@@ -206,12 +206,13 @@ class NavigationTest {
         }
 
         val watch = activity.getString(R.string.will_watch)
-        val tomorrow = activity.getString(R.string.daily_pick_film_tomorrow)
+        val tomorrow = activity.getString(R.string.pick_done_film)
+        // Кнопки решений в блоке «Что смотрим вечером?» — только иконки с contentDescription.
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithText(watch).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithContentDescription(watch).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText(watch).performClick()
-        compose.onNodeWithText(watch).assertDoesNotExist()
+        compose.onNodeWithContentDescription(watch).performClick()
+        compose.onNodeWithContentDescription(watch).assertDoesNotExist()
         compose.onNodeWithText(tomorrow).assertIsDisplayed()
         compose.onNodeWithText(film.title).assertIsDisplayed()
     }

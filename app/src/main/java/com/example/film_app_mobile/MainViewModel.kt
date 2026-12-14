@@ -21,7 +21,12 @@ constructor(
     connection: com.example.film_app_mobile.data.session.InternetConnection,
     private val themeStore: ThemeDataStore,
     private val billing: com.example.film_app_mobile.data.billing.RuStoreBilling,
+    private val rating: com.example.film_app_mobile.core.dataStore.RatingPromptDataStore,
 ) : ViewModel() {
+    init {
+        viewModelScope.launch { rating.registerLaunch() }
+    }
+
     val internetAvailable =
         connection.available.stateIn(
             scope = viewModelScope,

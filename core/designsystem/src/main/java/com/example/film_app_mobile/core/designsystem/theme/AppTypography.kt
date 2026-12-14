@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.sp
 @Immutable
 data class AppTypography(
     val title: TextStyle,
+    val cardTitle: TextStyle,
     val body: TextStyle,
     val caption: TextStyle,
     val button: TextStyle,
@@ -26,6 +27,14 @@ fun appTypography(fontFamily: FontFamily = FontFamily.Default) =
                 fontWeight = FontWeight.Bold,
                 fontSize = 21.sp,
                 lineHeight = 27.sp,
+            ),
+        cardTitle =
+            TextStyle(
+                fontFamily = fontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                letterSpacing = (-0.1).sp,
             ),
         body =
             TextStyle(

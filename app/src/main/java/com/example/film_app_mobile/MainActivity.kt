@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
                                 MovieApp(
                                     true,
                                     profile?.let { it.adsEnabled && !it.premium } == true,
+                                    premium = profile?.premium == true,
                                 )
                             else
                                 com.example.film_app_mobile.feature.onboarding.OnboardingRoute {

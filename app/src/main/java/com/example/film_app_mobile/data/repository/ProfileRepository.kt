@@ -93,7 +93,13 @@ constructor(private val account: AccountSession, private val profileApi: Profile
     suspend fun delete() =
         account.operation {
             profileApi.delete(auth, mapOf("confirmed" to true))
-            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { endSession() }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                try {
+                    jointMatches.clear(owner.value)
+                } finally {
+                    endSession()
+                }
+            }
         }
 
     suspend fun validatePurchase(

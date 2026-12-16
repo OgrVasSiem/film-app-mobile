@@ -59,15 +59,15 @@ class CatalogV2ContractTest {
                         """{"id":41,"contentType":"series","title":"Пример","description":"",
                            "posterUrl":null,"year":2025,"director":null,"actors":[],
                            "durationMinutes":24,"genres":[],
-                           "userRating":{"value":4.5,"votes":12},"viewerRating":5}"""
+                           "userRating":{"value":8.5,"votes":12},"viewerRating":9}"""
                     )
                     .build()
             )
             val card = sections.card("series/cards/41", bearer)
             server.takeRequest()
-            assertEquals(4.5, card.userRating?.value ?: 0.0, 0.0001)
+            assertEquals(8.5, card.userRating?.value ?: 0.0, 0.0001)
             assertEquals(12L, card.userRating?.votes)
-            assertEquals(5, card.viewerRating)
+            assertEquals(9, card.viewerRating)
 
             // Старый бэкенд: поля отсутствуют — null, парсинг не падает.
             server.enqueue(
@@ -92,12 +92,12 @@ class CatalogV2ContractTest {
             val sections = retrofit(server).create(SectionApi::class.java)
 
             server.enqueue(MockResponse.Builder().code(204).build())
-            sections.rate("films/ratings/9", bearer, RatingBody(4))
+            sections.rate("films/ratings/9", bearer, RatingBody(7))
             val put = server.takeRequest()
             assertEquals("PUT", put.method)
             assertEquals("/api/films/ratings/9", put.url.encodedPath)
             assertEquals(bearer, put.headers["Authorization"])
-            assertEquals("""{"rating":4}""", put.body?.utf8())
+            assertEquals("""{"rating":7}""", put.body?.utf8())
 
             server.enqueue(MockResponse.Builder().code(204).build())
             sections.reset("films/ratings/9", bearer)

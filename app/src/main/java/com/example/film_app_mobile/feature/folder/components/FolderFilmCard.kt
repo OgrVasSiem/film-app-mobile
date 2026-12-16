@@ -270,19 +270,14 @@ internal fun FolderFilmCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Column {
+                        Column(Modifier.weight(1f, fill = false).widthIn(max = 88.dp)) {
                             AppText(
                                 stringResource(R.string.rating_own_label),
                                 style = AppTheme.typography.caption,
                                 color = AppTheme.colors.textSecondary,
                                 maxLines = 1,
                             )
-                            AppText(
-                                film.viewerRating?.toString() ?: "—",
-                                style = AppTheme.typography.cardTitle,
-                                color = AppTheme.colors.gold,
-                                maxLines = 1,
-                            )
+                            RatingStars(film.viewerRating, Modifier.height(18.dp))
                         }
                         Icon(
                             painterResource(R.drawable.ic_arrow_back),

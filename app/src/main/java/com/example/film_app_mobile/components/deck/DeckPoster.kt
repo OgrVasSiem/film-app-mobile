@@ -1,4 +1,4 @@
-package com.example.film_app_mobile.feature.deck.components
+package com.example.film_app_mobile.components.deck
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*

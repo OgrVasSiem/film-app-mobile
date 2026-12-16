@@ -26,6 +26,7 @@ import com.example.film_app_mobile.R
 import com.example.film_app_mobile.components.AppBottomSheet
 import com.example.film_app_mobile.components.PosterRating
 import com.example.film_app_mobile.components.Poster
+import com.example.film_app_mobile.components.RatingStars
 import com.example.film_app_mobile.components.RatingStarsDialog
 import com.example.film_app_mobile.components.SheetCloseButton
 import com.example.film_app_mobile.core.designsystem.component.AppText
@@ -334,7 +335,7 @@ private data class DecisionButton(
 
 @Composable
 private fun RatingsPanel(film: Film, rate: ((Int?) -> Unit)?) {
-    if (film.userRating == null && rate == null) return
+    if (film.userRating == null && film.viewerRating == null && rate == null) return
     val context = androidx.compose.ui.platform.LocalContext.current
     var dialog by remember(film.id) { mutableStateOf(false) }
     Row(
@@ -391,11 +392,7 @@ private fun RatingsPanel(film: Film, rate: ((Int?) -> Unit)?) {
                 style = AppTheme.typography.caption,
                 color = AppTheme.colors.textSecondary,
             )
-            AppText(
-                film.viewerRating?.toString() ?: "—",
-                style = AppTheme.typography.accountTitle,
-                color = AppTheme.colors.gold,
-            )
+            RatingStars(film.viewerRating, Modifier.widthIn(max = 120.dp))
             if (rate != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

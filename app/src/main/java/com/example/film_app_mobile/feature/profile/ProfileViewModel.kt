@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.film_app_mobile.R
+import com.example.film_app_mobile.data.mapper.ui
 import com.example.film_app_mobile.core.dataStore.AppThemeMode
 import com.example.film_app_mobile.core.dataStore.ThemeDataStore
 import com.example.film_app_mobile.data.repository.AuthRepository
@@ -66,14 +67,24 @@ constructor(
             val hold = if (viewState.value.profile == null) 600L else 0L
             val started = System.currentTimeMillis()
             val fresh = profiles.fresh()
-            val totals =
+            val overviews =
                 com.example.film_app_mobile.core.models.ContentType.entries.associateWith { type ->
-                    sections.overview(type).sections.mapValues { it.value.totalCount }
+                    sections.overview(type)
                 }
             // Keep the skeleton cards on screen until the shimmer reads, then publish at once.
             val left = hold - (System.currentTimeMillis() - started)
             if (left > 0) kotlinx.coroutines.delay(left)
-            _viewState.update { it.copy(profile = fresh, totals = totals) }
+            _viewState.update { state ->
+                state.copy(
+                    profile = fresh,
+                    totals = overviews.mapValues { (_, overview) ->
+                        overview.sections.mapValues { it.value.totalCount }
+                    },
+                    jointMatches = overviews.mapValues { (_, overview) ->
+                        overview.jointMatches.orEmpty().map { it.ui() }
+                    },
+                )
+            }
         }
 
     fun logout() = request.run { auth.logout() }

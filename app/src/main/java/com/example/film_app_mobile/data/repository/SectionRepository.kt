@@ -42,7 +42,11 @@ constructor(private val account: AccountSession, stack: NetworkStack) {
         account.operation { api.pick(root(type) + "recommendations/film", auth, mood) }
 
     suspend fun overview(type: ContentType) =
-        account.operation { api.overview(root(type) + "library/overview", auth) }
+        account.operation {
+            val result = api.overview(root(type) + "library/overview", auth)
+            val saved = jointMatches.read(owner.value, type)
+            result.copy(jointMatches = (result.jointMatches.orEmpty() + saved).distinctBy { it.id })
+        }
 
     suspend fun card(type: ContentType, id: Long) =
         account.operation { api.card(root(type) + "cards/$id", auth) }

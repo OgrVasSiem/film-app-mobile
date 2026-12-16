@@ -10,5 +10,7 @@ data class ProfileState(
     val request: RequestStatus = RequestStatus.Idle,
     val totals: Map<com.example.film_app_mobile.core.models.ContentType, Map<String, Long>> =
         emptyMap(),
+    val jointMatches: Map<com.example.film_app_mobile.core.models.ContentType, List<com.example.film_app_mobile.ui.model.Film>> =
+        emptyMap(),
     val profile: Profile? = null,
 )

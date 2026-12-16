@@ -58,6 +58,10 @@ private fun LibraryRouteContent(
                 ContentTypeSwitch(type = type, switch = viewModel::selectContentType)
 
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    JointMatches(mapOf(type to state.jointMatches)) {
+                        open(LibraryFolder.JOINT)
+                    }
+                    Spacer(Modifier.height(16.dp))
                     LibraryPreview(
                         state = state,
                         openList = { key -> open(LibraryFolder.valueOf(key)) },

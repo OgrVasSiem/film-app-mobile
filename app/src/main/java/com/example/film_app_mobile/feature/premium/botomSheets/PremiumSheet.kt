@@ -119,6 +119,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.Benefits() {
         R.string.benefit_packs,
         R.string.benefit_packs_detail,
     )
+    Benefit(
+        R.drawable.decision_heart,
+        AppTheme.colors.holidayBadge,
+        R.string.joint_benefit,
+        R.string.joint_benefit_detail,
+    )
 }
 
 @Composable

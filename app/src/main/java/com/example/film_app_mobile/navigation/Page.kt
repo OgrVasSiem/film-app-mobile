@@ -20,5 +20,7 @@ sealed interface Page : NavKey {
 
     @Serializable data class Folder(val folder: LibraryFolder) : Page
 
+    @Serializable data class Joint(val type: ContentType) : Page
+
     @Serializable data class Deck(val deck: DeckSource) : Page
 }

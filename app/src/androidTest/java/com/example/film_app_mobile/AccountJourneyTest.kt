@@ -146,7 +146,7 @@ class AccountJourneyTest {
             activity.setContent {
                 AppTheme {
                     val scope = rememberCoroutineScope()
-                    com.example.film_app_mobile.feature.deck.components.DeckCarousel(
+                    com.example.film_app_mobile.components.deck.DeckCarousel(
                         listOf(film),
                         false,
                         androidx.compose.ui.Modifier.fillMaxSize().testTag("journey-card"),

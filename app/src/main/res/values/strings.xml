@@ -340,8 +340,10 @@
     <string name="rating_own_label">Твоя оценка</string>
     <string name="rating_kp_short">Кинопоиск</string>
     <string name="rating_change">Изменить</string>
-    <string name="rate_dialog_title">Оцените фильм</string>
-    <string name="rate_dialog_hint">Повторный тап по своей звезде снимет оценку</string>
+    <string name="rate_dialog_title">Ваша оценка</string>
+    <string name="rate_dialog_hint">Нажмите на левую или правую половину звезды. Повторное нажатие снимет оценку.</string>
+    <string name="rating_empty">Без оценки</string>
+    <string name="rating_out_of_ten">%1$d из 10</string>
     <string name="save">Сохранить</string>
     <string name="detail_about">О фильме</string>
     <string name="decide_wont_short">Не буду</string>

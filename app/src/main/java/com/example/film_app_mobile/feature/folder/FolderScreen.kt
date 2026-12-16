@@ -50,6 +50,8 @@ private fun FolderScreen(
 ) {
     val type = state.contentType ?: ContentType.FILM
     val status = folder.name
+    val personalStatus = status.takeUnless { folder == LibraryFolder.JOINT }
+    val cards = state.visibleCards
     val title =
         stringResource(
             when (folder) {
@@ -57,6 +59,7 @@ private fun FolderScreen(
                 LibraryFolder.WATCHED -> R.string.watched
                 LibraryFolder.WONT_WATCH -> R.string.archive_title
                 LibraryFolder.LATER -> R.string.later_folder
+                LibraryFolder.JOINT -> R.string.joint_saved
             }
         )
     val busy = state.request.busy
@@ -72,7 +75,7 @@ private fun FolderScreen(
         RatingStarsDialog(
             filmTitle = target.title,
             current = target.viewerRating,
-            save = { value -> viewModel.rateFromList(type = type, id = target.id, value = value) },
+            save = { value -> viewModel.rate(type = type, id = target.id, value = value) },
             dismiss = viewModel::closeRating,
         )
     }
@@ -88,7 +91,7 @@ private fun FolderScreen(
                 "LATER" -> stringResource(R.string.later_folder)
                 else -> title
             },
-            status = state.detailStatus ?: status,
+            status = state.detailStatus ?: personalStatus,
             decide = { id, target -> viewModel.choose(type, status, id, target) },
             rate = { id, value -> viewModel.rate(type, id, value) },
         ) {
@@ -100,7 +103,7 @@ private fun FolderScreen(
             containerColor = AppTheme.colors.background,
             contentWindowInsets = WindowInsets(0),
             topBar = {
-                AppTopBar(title, subtitle = state.cards.size.takeIf { it > 0 }?.let { count ->
+                AppTopBar(title, subtitle = cards.size.takeIf { it > 0 }?.let { count ->
                     context.russianQuantity(
                         if (type == ContentType.SERIES) R.plurals.folder_items_series
                         else R.plurals.folder_items_films,
@@ -126,15 +129,18 @@ private fun FolderScreen(
                     .padding(pad)
                     .padding(horizontal = 12.dp)
             ) {
+                if (folder == LibraryFolder.JOINT) {
+                    ContentTypeSwitch(type, viewModel::selectContentType)
+                }
                 val list =
                     key(type, status, state.genre, state.sort) {
                         rememberLazyListState()
                     }
 
-                val nearEnd by remember(list, state.cards.size) {
+                val nearEnd by remember(list, cards.size) {
                     derivedStateOf {
                         (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) >=
-                                state.cards.size - 3
+                                cards.size - 3
                     }
                 }
 
@@ -148,13 +154,13 @@ private fun FolderScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
-                    items(count = state.cards.size, key = { state.cards[it].id }) { index ->
-                        val film = state.cards[index]
+                    items(count = cards.size, key = { cards[it].id }) { index ->
+                        val film = cards[index]
 
                         FolderFilmCard(
                             film = film,
                             type = type,
-                            status = status,
+                            status = personalStatus,
                             busy = busy,
                             open = openCard == film.id,
                             onOpenChange = { openCard = if (it) film.id else null },
@@ -215,13 +221,13 @@ private fun FolderScreen(
                         }
                     }
                     if (
-                        state.cards.isEmpty() &&
+                        cards.isEmpty() &&
                         (busy ||
                                 state.request ==
                                 com.example.film_app_mobile.presentation.RequestStatus.Idle)
                     )
                         items(3) { ContentSlot(Modifier.height(128.dp)) }
-                    else if (state.cards.isEmpty())
+                    else if (cards.isEmpty())
                         item {
                             Box(
                                 Modifier.fillParentMaxSize(),
@@ -235,6 +241,7 @@ private fun FolderScreen(
                                                 R.string.empty_watchlist_hint
 
                                             LibraryFolder.LATER -> R.string.empty_later_hint
+                                            LibraryFolder.JOINT -> R.string.joint_saved_empty
                                             LibraryFolder.WONT_WATCH -> type.archiveHint
                                         }
                                     )

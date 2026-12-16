@@ -36,7 +36,7 @@ internal fun WelcomeContent(
     onStart: () -> Unit,
     onLogin: () -> Unit,
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(R.drawable.welcome_hero),
             contentDescription = null,
@@ -101,6 +101,7 @@ internal fun WelcomeContent(
             ) {
                 AppText(
                     text = stringResource(R.string.existing_account),
+                    textAlign = TextAlign.Center,
                     style = AppTheme.typography.button,
                     color = AppTheme.colors.onPoster,
                 )

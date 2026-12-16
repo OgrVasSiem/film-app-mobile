@@ -31,7 +31,11 @@ data class FilmPick(
     val becauseFilm: String? = null,
 )
 
-@Serializable data class Overview(val sections: Map<String, Section>)
+@Serializable
+data class Overview(
+    val sections: Map<String, Section>,
+    val jointMatches: List<FilmDto>? = null,
+)
 
 @Serializable data class Section(val totalCount: Long, val items: List<FilmDto>)
 

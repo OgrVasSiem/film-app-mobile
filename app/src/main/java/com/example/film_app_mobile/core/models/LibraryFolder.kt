@@ -8,4 +8,5 @@ enum class LibraryFolder {
     LATER,
     WATCHED,
     WONT_WATCH,
+    JOINT,
 }

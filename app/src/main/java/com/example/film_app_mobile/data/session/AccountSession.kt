@@ -41,6 +41,7 @@ constructor(
     @Named("serverNamespace") internal val namespace: String = "",
     private val premiumStore: PremiumDataStore = PremiumDataStore(context),
 ) {
+    internal val jointMatches = com.example.film_app_mobile.core.dataStore.JointMatchStore(context, namespace)
     private val prefs = context.getSharedPreferences("film_session$namespace", Context.MODE_PRIVATE)
     private val mutex = Mutex()
     @Volatile

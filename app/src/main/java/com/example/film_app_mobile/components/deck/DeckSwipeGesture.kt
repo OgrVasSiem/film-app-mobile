@@ -1,4 +1,4 @@
-package com.example.film_app_mobile.feature.deck.components
+package com.example.film_app_mobile.components.deck
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
 internal suspend fun PointerInputScope.trackDeckSwipe(
+    horizontalOnly: Boolean,
     move: (down: Boolean, fraction: Float) -> Unit,
     release: (String?) -> Unit,
 ) {
@@ -34,6 +35,11 @@ internal suspend fun PointerInputScope.trackDeckSwipe(
                 // Keep taps available to the poster; own the rest of a drag, including its up.
                 pointer.consume()
                 val vertical = travel.y != 0f && abs(travel.y) >= abs(travel.x) * .8f
+                if (vertical && horizontalOnly) {
+                    move(false, 0f)
+                    if (!pointer.pressed) release(null)
+                    continue
+                }
                 move(
                     vertical,
                     if (vertical) (travel.y / height).coerceIn(-1f, 1f)

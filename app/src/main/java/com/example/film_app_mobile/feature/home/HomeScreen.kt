@@ -50,6 +50,8 @@ import com.example.film_app_mobile.components.RequestFeedback
 import com.example.film_app_mobile.components.StreakDialog
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
+import com.example.film_app_mobile.feature.joint.JointEntry
+import com.example.film_app_mobile.core.models.ContentType
 import com.example.film_app_mobile.core.models.DeckSource
 import com.example.film_app_mobile.core.models.Period
 import com.example.film_app_mobile.feature.home.botomSheets.HomeFilmSheet
@@ -68,6 +70,9 @@ internal fun HomeScreen(
     openPremium: () -> Unit,
     openDailyPremium: () -> Unit = openPremium,
     openLater: () -> Unit = {},
+    invitation: String?,
+    consumed: () -> Unit,
+    openJoint: (ContentType) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
@@ -78,6 +83,9 @@ internal fun HomeScreen(
             openPremium = openPremium,
             openDailyPremium = openDailyPremium,
             openLater = openLater,
+            invitation = invitation,
+            consumed = consumed,
+            openJoint = openJoint,
             viewModel = viewModel,
             state = state,
         )
@@ -90,10 +98,13 @@ private fun HomeScreenContent(
     openPremium: () -> Unit,
     openDailyPremium: () -> Unit,
     openLater: () -> Unit,
+    invitation: String?,
+    consumed: () -> Unit,
+    openJoint: (ContentType) -> Unit,
     viewModel: HomeViewModel,
     state: HomeState,
 ) {
-    val type = state.contentType ?: com.example.film_app_mobile.core.models.ContentType.FILM
+    val type = state.contentType ?: ContentType.FILM
     var showStreak by remember { mutableStateOf(false) }
     var exhausted by remember { mutableStateOf<Period?>(null) }
     var completedPack by
@@ -187,6 +198,10 @@ private fun HomeScreenContent(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
+                JointEntry(type, invitation, consumed, openJoint, openPremium)
+
+                Spacer(Modifier.height(20.dp))
+
                 AppText(
                     text = stringResource(R.string.home_daily),
                     style = AppTheme.typography.title,
@@ -257,7 +272,6 @@ private fun HomeScreenContent(
     }
 }
 
-// Пилюля в парном стиле с HomeStreakBadge (спека AI-дизайнера, главная).
 @Composable
 private fun LaterBadge(count: Long, onClick: () -> Unit) {
     Row(

@@ -25,12 +25,13 @@ internal fun DecisionControls(
     verticalProgress: Float = 0f,
     large: Boolean = false,
     exclude: String? = null,
+    horizontalOnly: Boolean = false,
     decide: (String) -> Unit,
 ) {
     val button = if (large) 58.dp else 46.dp
     val icon = if (large) 26.dp else 20.dp
     val dx = if (large) 66.dp else 54.dp
-    val dy = if (large) 52.dp else 44.dp
+    val dy = if (horizontalOnly) 10.dp else if (large) 52.dp else 44.dp
     Box(
         Modifier.fillMaxWidth().height(dy * 2 + button + 8.dp),
         contentAlignment = Alignment.Center,
@@ -42,7 +43,7 @@ internal fun DecisionControls(
                 .border(1.dp, AppTheme.colors.border, CircleShape),
         )
 
-        if ("LATER" != exclude) {
+        if (!horizontalOnly && "LATER" != exclude) {
             JoystickButton(
                 modifier = Modifier.offset(y = -dy),
                 size = button,
@@ -56,7 +57,7 @@ internal fun DecisionControls(
                 onClick = { decide("LATER") },
             )
         }
-        if ("WATCHED" != exclude) {
+        if (!horizontalOnly && "WATCHED" != exclude) {
             JoystickButton(
                 modifier = Modifier.offset(y = dy),
                 size = button,

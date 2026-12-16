@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.*
 import com.example.film_app_mobile.core.dataStore.ContentTypeDataStore
 import com.example.film_app_mobile.core.models.ContentType
+import com.example.film_app_mobile.core.models.LibraryFolder
 import com.example.film_app_mobile.core.network.dto.*
 import com.example.film_app_mobile.data.repository.SectionRepository
 import com.example.film_app_mobile.feature.folder.state.FolderState
@@ -39,6 +40,11 @@ constructor(
         }
     }
 
+    fun selectContentType(type: ContentType) {
+        if (viewState.value.savingDecision) return
+        viewModelScope.launch { contentTypeStore.select(type) }
+    }
+
     fun dismissDetails() {
         _viewState.update { it.copy(detail = null, detailStatus = null) }
     }
@@ -48,18 +54,25 @@ constructor(
         _viewState.update { it.copy(detail = film, detailStatus = null) }
     }
 
-    fun rate(type: ContentType, id: Long, value: Int?) = request.run {
-        val previous = viewState.value.detail
-        _viewState.update { state ->
-            state.copy(
-                detail = state.detail?.let { if (it.id == id) it.copy(viewerRating = value) else it }
-            )
-        }
-        try {
+    fun rate(type: ContentType, id: Long, value: Int?) {
+        val state = viewState.value
+        val original = state.ratingFor?.takeIf { it.id == id }
+            ?: state.detail?.takeIf { it.id == id }
+            ?: return
+        request.run {
             repo.rate(type, id, value)
-        } catch (e: Exception) {
-            _viewState.update { it.copy(detail = previous) }
-            throw e
+            val aggregate = recomputeAggregate(original.userRating, original.viewerRating, value)
+            _viewState.update { current ->
+                if (current.contentType != type) return@update current
+                current.copy(
+                    detail = current.detail?.let {
+                        if (it.id == id) it.copy(viewerRating = value, userRating = aggregate) else it
+                    },
+                    cards = current.cards.map {
+                        if (it.id == id) it.copy(viewerRating = value, userRating = aggregate) else it
+                    },
+                )
+            }
         }
     }
 
@@ -72,36 +85,17 @@ constructor(
         _viewState.update { it.copy(ratingFor = null) }
     }
 
-    fun rateFromList(type: ContentType, id: Long, value: Int?) = request.run {
-        val previousViewer = viewState.value.ratingFor?.viewerRating
-        repo.rate(type, id, value)
-        _viewState.update { state ->
-            state.copy(
-                ratingFor = null,
-                cards =
-                    state.cards.map { card ->
-                        if (card.id == id)
-                            card.copy(
-                                userRating = recomputeAggregate(card.userRating, previousViewer, value),
-                                viewerRating = value,
-                            )
-                        else card
-                    },
-            )
-        }
-    }
-
     private fun recomputeAggregate(
-        aggregate: com.example.film_app_mobile.core.network.dto.UserRatingDto?,
+        aggregate: UserRatingDto?,
         old: Int?,
         new: Int?,
-    ): com.example.film_app_mobile.core.network.dto.UserRatingDto? {
+    ): UserRatingDto? {
         var votes = aggregate?.votes ?: 0L
         var sum = (aggregate?.value ?: 0.0) * votes
         if (old != null) { sum -= old; votes -= 1 }
         if (new != null) { sum += new; votes += 1 }
         return if (votes > 0)
-            com.example.film_app_mobile.core.network.dto.UserRatingDto(sum / votes, votes)
+            UserRatingDto(sum / votes, votes)
         else null
     }
 
@@ -117,6 +111,18 @@ constructor(
     }
 
     private suspend fun refresh(type: ContentType, status: String) {
+        if (status == LibraryFolder.JOINT.name) {
+            val matches = repo.overview(type).jointMatches.orEmpty()
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            _viewState.update { state ->
+                state.copy(
+                    cards = matches,
+                    genre = state.genre?.takeIf { genre -> matches.any { genre in it.genres } },
+                    cursor = null,
+                )
+            }
+            return
+        }
         page(type, status, null)
         // Все фильмы фильтра удалены — сбрасываем жанр и сразу показываем остальные.
         if (viewState.value.cards.isEmpty() && viewState.value.genre != null) {
@@ -127,6 +133,10 @@ constructor(
 
     fun filter(type: ContentType, status: String, genre: String?, sort: String) {
         if (viewState.value.savingDecision) return
+        if (status == LibraryFolder.JOINT.name) {
+            _viewState.update { it.copy(genre = genre, sort = sort) }
+            return
+        }
         request.reset()
         _viewState.update {
             FolderState(contentType = type, status = status, genre = genre, sort = sort)
@@ -172,7 +182,11 @@ constructor(
             _viewState.update { state ->
                 state.copy(
                     detailStatus = if (state.detail?.id == id) target else state.detailStatus,
-                    cards = if (target == status) state.cards else state.cards.filterNot { it.id == id },
+                    cards = if (status == LibraryFolder.JOINT.name || target == status) {
+                        state.cards
+                    } else {
+                        state.cards.filterNot { it.id == id }
+                    },
                 )
             }
             if (target == status) {

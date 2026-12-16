@@ -35,13 +35,34 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    private var invite by mutableStateOf<String?>(null)
+
+    private fun acceptInvitation(intent: Intent) {
+        val uri = intent.data ?: return
+        if (intent.action == Intent.ACTION_VIEW && uri.scheme == "kinozavr" &&
+            uri.authority == "join" && uri.path.isNullOrEmpty()
+        ) {
+            invite = uri.getQueryParameter("code")?.takeIf {
+                it.matches(Regex("[A-Za-z0-9]{6}"))
+            }?.uppercase()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingInvite", invite)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        acceptInvitation(intent)
         billing.handleIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) acceptInvitation(intent)
+        else invite = savedInstanceState.getString("pendingInvite")
         billing.handleIntent(intent)
 
         lifecycleScope.launch {
@@ -87,6 +108,8 @@ class MainActivity : ComponentActivity() {
                                     true,
                                     profile?.let { it.adsEnabled && !it.premium } == true,
                                     premium = profile?.premium == true,
+                                    invitation = invite,
+                                    consumed = { invite = null },
                                 )
                             else
                                 com.example.film_app_mobile.feature.onboarding.OnboardingRoute {

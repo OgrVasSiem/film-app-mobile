@@ -1,4 +1,4 @@
-package com.example.film_app_mobile.feature.deck.components
+package com.example.film_app_mobile.components.deck
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -43,6 +43,7 @@ internal fun DeckCarousel(
     openDetail: ((Long) -> Unit)? = null,
     type: ContentType = ContentType.FILM,
     premium: Boolean = false,
+    horizontalOnly: Boolean = false,
     choose: (Film, String, () -> Unit) -> Unit,
 ) {
     val current = cards.first()
@@ -104,6 +105,7 @@ internal fun DeckCarousel(
                     if (enabled) {
                         try {
                             trackDeckSwipe(
+                                horizontalOnly = horizontalOnly,
                                 move = { down, fraction ->
                                     vertical = down
                                     position = fraction
@@ -264,6 +266,7 @@ internal fun DeckCarousel(
         progress = if (vertical) 0f else position,
         verticalProgress = if (vertical) position else 0f,
         large = true,
+        horizontalOnly = horizontalOnly,
     ) { status ->
         settle(if (status == "WONT_WATCH" || status == "LATER") -1f else 1f, status)
     }

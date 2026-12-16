@@ -76,6 +76,7 @@ constructor(
                         section.items.take(5).map { it.ui() }
                     },
                 totals = overview.sections.mapValues { it.value.totalCount },
+                jointMatches = overview.jointMatches.orEmpty().map { it.ui() },
                 archiveCount = overview.sections["WONT_WATCH"]?.totalCount ?: 0L,
             )
         }

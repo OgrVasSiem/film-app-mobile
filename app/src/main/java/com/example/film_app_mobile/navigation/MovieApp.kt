@@ -15,12 +15,19 @@ import com.example.film_app_mobile.feature.auth.AuthRoute
 import com.example.film_app_mobile.feature.deck.DeckRoute
 import com.example.film_app_mobile.feature.folder.FolderRoute
 import com.example.film_app_mobile.feature.home.HomeScreen
+import com.example.film_app_mobile.feature.joint.JointRoute
 import com.example.film_app_mobile.feature.library.LibraryRoute
 import com.example.film_app_mobile.feature.profile.ProfileRoute
 import com.example.film_app_mobile.feature.settings.SettingsRoute
 
 @Composable
-internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false, premium: Boolean = false) =
+internal fun MovieApp(
+    signedIn: Boolean,
+    adsEnabled: Boolean = false,
+    premium: Boolean = false,
+    invitation: String? = null,
+    consumed: () -> Unit = {},
+) =
     key(signedIn) {
         val stack = rememberNavBackStack(if (signedIn) Page.Home else Page.Auth)
         val current = stack.last()
@@ -30,6 +37,7 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false, premium: B
             Page.Profile -> TrackScreen("profile")
             Page.Settings -> TrackScreen("settings")
             is Page.Deck -> TrackScreen("deck")
+            is Page.Joint -> TrackScreen("joint")
             is Page.Folder -> TrackScreen("library_folder")
             is Page.Premium -> TrackScreen("premium")
         }
@@ -40,6 +48,11 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false, premium: B
             if (page != Page.Home) stack.add(page)
         }
 
+        LaunchedEffect(invitation, signedIn) {
+            if (signedIn && invitation != null) {
+                show(Page.Home)
+            }
+        }
         Column(
             Modifier.fillMaxSize()
                 .background(AppTheme.colors.surface)
@@ -65,6 +78,11 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false, premium: B
                         entry<Page.Auth> { AuthRoute() }
                         entry<Page.Home> {
                             HomeScreen(
+                                invitation = invitation,
+                                consumed = consumed,
+                                openJoint = { type ->
+                                    if (stack.lastOrNull() == Page.Home) stack.add(Page.Joint(type))
+                                },
                                 open = { deck -> stack.add(Page.Deck(deck)) },
                                 openPremium = { stack.add(Page.Premium()) },
                                 openDailyPremium = { stack.add(Page.Premium(dailyCompleted = true)) },
@@ -75,6 +93,16 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false, premium: B
                                         )
                                     )
                                 },
+                            )
+                        }
+                        entry<Page.Joint> { page ->
+                            JointRoute(
+                                type = page.type,
+                                openPremium = { stack.add(Page.Premium()) },
+                                back = {
+                                    if (stack.lastOrNull() == page) stack.removeAt(stack.lastIndex)
+                                },
+                                showAds = adsEnabled,
                             )
                         }
                         entry<Page.Library> {
@@ -122,9 +150,9 @@ internal fun MovieApp(signedIn: Boolean, adsEnabled: Boolean = false, premium: B
                         }
                     },
             )
-            if (signedIn && current !is Page.Deck)
+            if (signedIn && current !is Page.Deck && current !is Page.Joint)
                 BottomAppBar(if (premiumOpen) stack[stack.lastIndex - 1] else current, ::show)
-            if (signedIn && adsEnabled) StickyBanner()
+            if (signedIn && adsEnabled && current !is Page.Joint) StickyBanner()
             if (current is Page.Premium)
                 com.example.film_app_mobile.feature.premium.PremiumRoute(
                     back = { stack.removeAt(stack.lastIndex) },

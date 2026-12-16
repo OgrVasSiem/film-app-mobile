@@ -15,7 +15,7 @@ import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
 import com.example.film_app_mobile.core.network.dto.FilmDto
 import com.example.film_app_mobile.core.network.dto.FilmPick
-import com.example.film_app_mobile.feature.deck.components.DeckCarousel
+import com.example.film_app_mobile.components.deck.DeckCarousel
 import com.example.film_app_mobile.feature.home.components.DailyRecommendation
 import com.example.film_app_mobile.feature.library.botomSheets.FilmDetailSheet
 import com.example.film_app_mobile.feature.library.components.LibraryPreview
@@ -82,7 +82,7 @@ class NavigationTest {
                             )
                     ) {
                         Box(Modifier.size(300.dp, 460.dp)) {
-                            com.example.film_app_mobile.feature.deck.components.DeckPoster(
+                            com.example.film_app_mobile.components.deck.DeckPoster(
                                 film,
                                 ContentType.FILM,
                             )
@@ -207,7 +207,6 @@ class NavigationTest {
 
         val watch = activity.getString(R.string.will_watch)
         val tomorrow = activity.getString(R.string.pick_done_film)
-        // Кнопки решений в блоке «Что смотрим вечером?» — только иконки с contentDescription.
         compose.waitUntil(10_000) {
             compose.onAllNodesWithContentDescription(watch).fetchSemanticsNodes().isNotEmpty()
         }

@@ -22,7 +22,7 @@ import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.*
 import com.example.film_app_mobile.data.mapper.*
 import com.example.film_app_mobile.feature.deck.botomSheets.DeckFilmSheet
-import com.example.film_app_mobile.feature.deck.components.DeckCarousel
+import com.example.film_app_mobile.components.deck.DeckCarousel
 import com.example.film_app_mobile.feature.deck.components.PackCompletion
 import com.example.film_app_mobile.feature.deck.state.DeckState
 

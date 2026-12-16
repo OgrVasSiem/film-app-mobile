@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.components.AppTopBar
+import com.example.film_app_mobile.components.JointMatches
 import com.example.film_app_mobile.components.ContentSlot
 import com.example.film_app_mobile.components.NavigationArrow
 import com.example.film_app_mobile.components.RequestFeedback
@@ -262,6 +263,17 @@ private fun ProfileScreenContent(
                             }
                             Spacer(Modifier.height(10.dp))
                             WeekActivityRow(profile.streakDays, profile.activeDays, small = true)
+                        }
+                    }
+                }
+
+                if (state.profile != null) {
+                    JointMatches(state.jointMatches) {
+                        scope.launch {
+                            state.jointMatches.filterValues { it.isNotEmpty() }.keys.singleOrNull()?.let {
+                                viewModel.selectLibrary(it)
+                            }
+                            openFolder(LibraryFolder.JOINT)
                         }
                     }
                 }

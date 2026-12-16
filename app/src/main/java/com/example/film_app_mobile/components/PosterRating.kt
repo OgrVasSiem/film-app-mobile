@@ -50,14 +50,5 @@ internal fun PosterRating(
                 )
             }
         }
-        if (userRating != null) {
-            AppText(
-                stringResource(R.string.user_rating_value, userRating),
-                Modifier.background(AppTheme.colors.accent, CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                style = AppTheme.typography.button,
-                color = AppTheme.colors.onAccent,
-            )
-        }
     }
 }

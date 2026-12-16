@@ -36,8 +36,8 @@ android {
         applicationId = "com.kinozavr.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "PREMIUM_ENABLED", "true")
         buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", ruStoreProperty("RUSTORE_CONSOLE_APP_ID"))
@@ -57,6 +57,7 @@ android {
     }
     buildTypes {
         debug {
+            buildConfigField("String", "REWARDED_ID", "demo-rewarded-yandex".asBuildConfigString())
             buildConfigField("String", "BANNER_ID", "demo-banner-yandex".asBuildConfigString())
             buildConfigField("String", "INTERSTITIAL_ID", "demo-interstitial-yandex".asBuildConfigString())
             buildConfigField("String", "API_BASE_URL", debugApiUrl.get().asBuildConfigString())
@@ -64,6 +65,7 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            buildConfigField("String", "REWARDED_ID", "R-M-20569243-3".asBuildConfigString())
             buildConfigField("String", "BANNER_ID", "R-M-20569243-1".asBuildConfigString())
             buildConfigField("String", "INTERSTITIAL_ID", "R-M-20569243-2".asBuildConfigString())
             buildConfigField("String", "API_BASE_URL", releaseApiUrl.get().asBuildConfigString())

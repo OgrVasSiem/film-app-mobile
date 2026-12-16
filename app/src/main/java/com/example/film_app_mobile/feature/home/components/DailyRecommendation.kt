@@ -77,12 +77,15 @@ internal fun DailyRecommendation(
     Spacer(Modifier.height(8.dp))
 
     val film = single?.film
-    Box(Modifier.fillMaxWidth().heightIn(min = 150.dp)) {
+    Box(Modifier
+        .fillMaxWidth()
+        .heightIn(min = 150.dp)) {
         when {
             film != null ->
                 Column(
                     modifier =
-                        Modifier.fillMaxWidth()
+                        Modifier
+                            .fillMaxWidth()
                             .background(AppTheme.colors.surface, RoundedCornerShape(16.dp))
                             .border(1.dp, AppTheme.colors.border, RoundedCornerShape(16.dp))
                             .padding(12.dp),
@@ -118,7 +121,8 @@ private fun MoodSelector(mood: Mood, onMood: (Mood) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.clip(CircleShape)
+            Modifier
+                .clip(CircleShape)
                 .background(AppTheme.colors.accent.copy(alpha = .12f))
                 .border(1.dp, AppTheme.colors.accent.copy(alpha = .45f), CircleShape)
                 .clickable(role = Role.Button) { expanded = true }
@@ -135,7 +139,9 @@ private fun MoodSelector(mood: Mood, onMood: (Mood) -> Unit) {
             Icon(
                 painterResource(R.drawable.material_arrow_forward),
                 stringResource(R.string.mood_select),
-                Modifier.size(14.dp).rotate(90f),
+                Modifier
+                    .size(14.dp)
+                    .rotate(90f),
                 tint = AppTheme.colors.accent,
             )
         }
@@ -151,7 +157,8 @@ private fun MoodSelector(mood: Mood, onMood: (Mood) -> Unit) {
             for (entry in Mood.entries) {
                 val selected = entry == mood
                 Row(
-                    Modifier.fillMaxWidth()
+                    Modifier
+                        .fillMaxWidth()
                         .clickable(role = Role.Button) {
                             expanded = false
                             if (!selected) onMood(entry)
@@ -195,14 +202,15 @@ private fun RecommendationDetails(
     onChoose: (Long, String) -> Unit,
 ) {
     Row(
-        // Фиксированная высота под постер 100×150: intrinsic-измерения недопустимы —
-        // внутри Poster (SubcomposeAsyncImage), который бросает на запрос интринсиков.
-        modifier = Modifier.fillMaxWidth().height(150.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(150.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier =
-                Modifier.width(100.dp)
+                Modifier
+                    .width(100.dp)
                     .aspectRatio(2f / 3f)
                     .clip(RoundedCornerShape(12.dp))
                     .background(AppTheme.colors.border)
@@ -213,10 +221,17 @@ private fun RecommendationDetails(
                 modifier = Modifier.fillMaxSize(),
                 scale = ContentScale.Crop,
             )
-            PosterRating(film.rating?.value, Modifier.align(Alignment.TopStart), film.userRating?.value)
+
+            PosterRating(
+                rating = film.rating?.value,
+                modifier = Modifier.align(Alignment.TopStart),
+                userRating = film.userRating?.value
+            )
         }
         Column(
-            Modifier.weight(1f).fillMaxHeight(),
+            Modifier
+                .weight(1f)
+                .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             AppText(
@@ -229,10 +244,10 @@ private fun RecommendationDetails(
 
             AppText(
                 listOfNotNull(
-                        film.year?.toString(),
-                        film.durationMinutes?.let { stringResource(contentType.durationLabel, it) },
-                        film.genres.joinToString().ifBlank { null },
-                    )
+                    film.year?.toString(),
+                    film.durationMinutes?.let { stringResource(contentType.durationLabel, it) },
+                    film.genres.joinToString().ifBlank { null },
+                )
                     .joinToString(" · "),
                 style = AppTheme.typography.caption,
                 color = AppTheme.colors.textSecondary,
@@ -244,9 +259,13 @@ private fun RecommendationDetails(
 
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Row(
-                    Modifier.fillMaxWidth()
+                    Modifier
+                        .fillMaxWidth()
                         .then(if (showActions) Modifier else Modifier.blur(3.dp)),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        10.dp,
+                        Alignment.CenterHorizontally
+                    ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RecommendationAction(
@@ -296,7 +315,8 @@ private fun RecommendationAction(
     onClick: () -> Unit,
 ) {
     Box(
-        Modifier.size(40.dp)
+        Modifier
+            .size(40.dp)
             .clip(CircleShape)
             .background(tint.copy(alpha = .16f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),

@@ -11,5 +11,6 @@ data class LibraryState(
     val sections: Map<String, List<Film>> = emptyMap(),
     val totals: Map<String, Long> = emptyMap(),
     val detail: FilmDto? = null,
+    val jointMatches: List<Film> = emptyList(),
     val archiveCount: Long = 0,
 )

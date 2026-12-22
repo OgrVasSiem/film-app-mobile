@@ -56,9 +56,15 @@ class PersonalDeckDeviceTest {
                         }
                     }
                 }
-                for ((step, label) in listOf(R.string.will_watch, R.string.wont_watch, R.string.watched).withIndex()) {
+                compose.onNodeWithTag("onboarding-carousel", useUnmergedTree = true)
+                    .performTouchInput { swipeLeft() }
+                compose.waitUntil(5000) { vm.state.value.wrong }
+                assertEquals(0, vm.state.value.step)
+                compose.onNodeWithText(activity.getString(R.string.onboarding_step1_title)).performClick()
+                compose.waitUntil(5000) { vm.state.value.step == 1 }
+                for ((step, label) in listOf(R.string.wont_watch, R.string.watched).withIndex()) {
                     compose.onNodeWithContentDescription(activity.getString(label)).assertIsDisplayed().performClick()
-                    compose.waitUntil(5000) { vm.state.value.step == step + 1 }
+                    compose.waitUntil(5000) { vm.state.value.step == step + 2 }
                 }
                 // Четвёртый шаг — свайп вверх («Решить позже») по карусели.
                 compose.onNodeWithTag("onboarding-carousel", useUnmergedTree = true)
@@ -68,6 +74,70 @@ class PersonalDeckDeviceTest {
                 assertEquals("GET", server.takeRequest().method)
                 assertEquals("GET", server.takeRequest().method)
                 assertNull(server.takeRequest(500, java.util.concurrent.TimeUnit.MILLISECONDS))
+            } finally {
+                runBlocking { account.endSession() }
+            }
+        }
+    }
+
+    @Test
+    fun swipeAndUndoRestoresTheSameFilm() = checkUndo(cardCount = 6)
+
+    @Test
+    fun undoFinalCardCancelsCompletion() = checkUndo(cardCount = 1)
+
+    private fun checkUndo(cardCount: Int) {
+        var exits = 0
+        val activity = compose.activity
+        MockWebServer().use { server ->
+            server.start()
+            val stack = NetworkStack(NetworkConfig(server.url("/api/").toString(), true))
+            val api = stack.retrofit.create(ProfileApi::class.java)
+            val account = AccountSession(activity, api, UUID.randomUUID().toString())
+            val store = ContentTypeDataStore(activity, account)
+            val deck = DeckSource.Periodic(Period.DAY)
+            try {
+                runBlocking {
+                    account.start(SessionDto("fixture", ProfileDto(1, "fixture", true, false, true, 0)))
+                    store.select(ContentType.FILM)
+                }
+                val films = (1L..cardCount.toLong()).map {
+                    FilmDto(it, "Film $it", "", null, null, null, emptyList(), null, emptyList())
+                }
+                val page = stack.json.encodeToString(FilmPageDto(films, null))
+                server.enqueue(MockResponse.Builder().body("""{"packs":[]}""").build())
+                server.enqueue(MockResponse.Builder().body(page).build())
+                repeat(2) { server.enqueue(MockResponse.Builder().code(204).build()) }
+                server.enqueue(MockResponse.Builder().body(page).build())
+                val vm = DeckViewModel(
+                    SectionRepository(account, stack), ProfileRepository(account, api), store,
+                )
+                compose.runOnUiThread {
+                    activity.setContent { AppTheme { DeckRoute(deck, {}, vm, home = { exits++ }) } }
+                }
+                compose.waitUntil(10000) { vm.viewState.value.cards.size == cardCount && !vm.request.status.busy }
+                val order = vm.viewState.value.cards.map { it.id }
+                compose.onNodeWithTag("swipe-deck").performTouchInput { swipeRight() }
+                compose.waitUntil(5000) { vm.viewState.value.sessionDecisions == 1 && !vm.request.status.busy }
+                val label = activity.getString(R.string.deck_undo_vote)
+                if (cardCount == 1) {
+                    compose.onNodeWithText(activity.getString(R.string.finished_today_title)).assertIsDisplayed()
+                    compose.onNodeWithText(label).performClick()
+                } else {
+                    compose.onNodeWithContentDescription(label).performClick()
+                }
+                compose.waitUntil(5000) { vm.viewState.value.sessionDecisions == 0 && !vm.request.status.busy }
+                assertEquals(order, vm.viewState.value.cards.map { it.id })
+                assertNull(vm.viewState.value.undo)
+                assertFalse(vm.viewState.value.completed)
+                assertEquals(0, exits)
+                compose.onNodeWithTag("swipe-deck").assertIsDisplayed()
+                repeat(2) { server.takeRequest() }
+                for (method in listOf("PUT", "DELETE")) {
+                    val request = server.takeRequest()
+                    assertEquals(method, request.method)
+                    assertEquals("/api/films/library/" + order.first(), request.url.encodedPath)
+                }
             } finally {
                 runBlocking { account.endSession() }
             }
@@ -99,7 +169,7 @@ class PersonalDeckDeviceTest {
                         val catalog = CatalogDto(emptyList(), sections = listOf(section))
                         server.enqueue(MockResponse.Builder().body(stack.json.encodeToString(catalog)).build())
                         page(1L..10L, "next")
-                        val vm = DeckViewModel(SectionRepository(account, stack), ProfileRepository(account, api), store, com.example.film_app_mobile.core.dataStore.RatingPromptDataStore(activity))
+                        val vm = DeckViewModel(SectionRepository(account, stack), ProfileRepository(account, api), store)
                         var backs = 0
                         var completions = 0
                         compose.runOnUiThread {
@@ -112,7 +182,9 @@ class PersonalDeckDeviceTest {
                                 server.enqueue(MockResponse.Builder().code(204).build())
                                 if (id == 7L) page(11L..20L, "last")
                                 if (id == 17L) page(21L..25L, null)
-                                compose.runOnIdle { vm.choose(type, deck, id, "WONT_WATCH") }
+                                compose.runOnIdle {
+                                    vm.choose(type, deck, vm.viewState.value.cards.first().id, "WONT_WATCH")
+                                }
                                 compose.waitUntil(5000) {
                                     val state = vm.viewState.value
                                     state.sessionDecisions.toLong() == id && !state.request.busy &&
@@ -139,66 +211,134 @@ class PersonalDeckDeviceTest {
     }
 
     @Test
-    fun homeTileUsesOnlyCurrentSectionsDeadlineAndCount() {
+    fun tutorialDeckOpensOnEntryForBothContentTypes() {
+        val activity = compose.activity
+        MockWebServer().use { server ->
+            server.start()
+            val stack = NetworkStack(NetworkConfig(server.url("/api/").toString(), true))
+            val api = stack.retrofit.create(ProfileApi::class.java)
+            val session = AccountSession(activity, api, UUID.randomUUID().toString())
+            val store = ContentTypeDataStore(activity, session)
+            try {
+                runBlocking { session.start(SessionDto("fixture", ProfileDto(1, "fixture", false, true, false, 0))) }
+                for (type in ContentType.entries) {
+                    runBlocking { store.select(type) }
+                    val vm = DeckViewModel(
+                        SectionRepository(session, stack), ProfileRepository(session, api), store,
+                    )
+                    val section = CatalogSection("FOR_YOU", "NEEDS_SELECTION", 0)
+                    val first = FilmDto(1, "Первый выбор", "", null, 2025, null, emptyList(), null, emptyList())
+                    server.enqueue(
+                        MockResponse.Builder().body(
+                            stack.json.encodeToString(CatalogDto(emptyList(), sections = listOf(section)))
+                        ).build()
+                    )
+                    server.enqueue(
+                        MockResponse.Builder().body(
+                            stack.json.encodeToString(FilmPageDto(listOf(first), null, "READY", onboarding = true))
+                        ).build()
+                    )
+                    compose.runOnUiThread {
+                        activity.setContent {
+                            AppTheme { DeckRoute(DeckSource.Personal, {}, vm) }
+                        }
+                    }
+                    // NEEDS_SELECTION: учебная колода создаётся сразу (open=true), без промежуточного экрана.
+                    compose.waitUntil(10000) { vm.viewState.value.cards.isNotEmpty() && !vm.request.status.busy }
+                    assertEquals("/api/${type.apiKey}/catalog", server.takeRequest().url.encodedPath)
+                    val page = server.takeRequest()
+                    assertEquals("/api/${type.apiKey}/recommendations/deck", page.url.encodedPath)
+                    assertEquals("true", page.url.queryParameter("open"))
+                    assertEquals("10", page.url.queryParameter("limit"))
+                    assertNull(page.url.queryParameter("cursor"))
+                    assertEquals("Первый выбор", vm.viewState.value.cards.single().title)
+                    compose.onNodeWithTag("for-you-intro").assertDoesNotExist()
+                    compose.onNodeWithTag("swipe-deck").assertIsDisplayed()
+                    compose.runOnUiThread { activity.setContent {} }
+                    compose.waitForIdle()
+                }
+            } finally {
+                runBlocking { session.endSession() }
+            }
+        }
+    }
+
+    @Test
+    fun homeTileUsesRewardAvailabilityAndIgnoresLegacyDeadline() {
         val activity = compose.activity
         val section =
             mutableStateOf(
-                CatalogSection(
+                com.example.film_app_mobile.core.models.CatalogSection(
                     "FOR_YOU",
                     "EXHAUSTED",
                     0,
                     (Clock.System.now() + 240.seconds).toString(),
                 )
             )
+        val rewardAvailable = mutableStateOf(true)
+        var rewards = 0
+        var opens = 0
         compose.runOnUiThread {
-            activity.setContent { AppTheme { SectionsForYou(emptyList(), section.value, {}) } }
-        }
-        compose.onNodeWithText("Следующая подборка через", substring = true).assertIsDisplayed()
-        compose.runOnIdle { section.value = CatalogSection("FOR_YOU", "READY", 17) }
-        compose
-            .onNodeWithText(activity.getString(R.string.personal_remaining, 17))
-            .assertIsDisplayed()
-        compose.onNodeWithText("Следующая подборка через", substring = true).assertDoesNotExist()
-        for (state in listOf("READY", "EXHAUSTED")) {
-            compose.runOnIdle { section.value = CatalogSection("FOR_YOU", state, 0) }
-            compose.onNodeWithText(activity.getString(R.string.home_evening)).assertDoesNotExist()
-        }
-        compose.runOnIdle { section.value = CatalogSection("FOR_YOU", "NEEDS_SELECTION", 0) }
-        compose
-            .onNodeWithText(activity.getString(R.string.recommendations_need_selection))
-            .assertDoesNotExist()
-        compose.onNodeWithText(activity.getString(R.string.home_evening)).assertDoesNotExist()
-        compose.runOnIdle { section.value = CatalogSection("FOR_YOU", "EXHAUSTED", 0) }
-        compose.onNodeWithText(activity.getString(R.string.personal_empty)).assertDoesNotExist()
-        compose.onNodeWithText("Следующая подборка через", substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun premiumHidesCountdownAndDeadlineRefreshesWithoutAnotherGesture() {
-        val section = mutableStateOf(
-            CatalogSection("FOR_YOU", "EXHAUSTED", 0, (Clock.System.now() + 2.seconds).toString())
-        )
-        var refreshes = 0
-        compose.runOnUiThread {
-            compose.activity.setContent {
+            activity.setContent {
                 AppTheme {
-                    SectionsForYou(emptyList(), section.value, {}, premium = true)
-                    com.example.film_app_mobile.components.CatalogDeadline(section.value.nextRefreshAt) {
-                        refreshes++
-                        section.value = CatalogSection("FOR_YOU", "READY", 8)
-                    }
+                    SectionsForYou(
+                        emptyList(),
+                        section.value,
+                        { opens++ },
+                        rewardAvailable = rewardAvailable.value,
+                        reward = { rewards++ },
+                    )
                 }
             }
         }
-        compose.onNodeWithText("Следующая подборка через", substring = true).assertDoesNotExist()
-        compose.waitUntil(8000) { section.value.state == "READY" }
-        compose.onNodeWithText(compose.activity.getString(R.string.personal_remaining, 8)).assertIsDisplayed()
-        assertEquals(1, refreshes)
+        compose.onNodeWithText("Новая подборка через", substring = true).assertDoesNotExist()
+        compose.onNodeWithText(activity.getString(R.string.for_you_reward)).assertIsDisplayed()
+        compose.runOnIdle { section.value = com.example.film_app_mobile.core.models.CatalogSection("FOR_YOU", "READY", 17) }
+        compose
+            .onNodeWithText("Осталось 17 фильмов")
+            .assertIsDisplayed()
+        compose.onNodeWithText("Новая подборка через", substring = true).assertDoesNotExist()
+        compose.runOnIdle { section.value = com.example.film_app_mobile.core.models.CatalogSection("FOR_YOU", "READY", 0) }
+        compose.onNodeWithText(activity.getString(R.string.for_you_label)).assertDoesNotExist()
+        compose.runOnIdle { section.value = com.example.film_app_mobile.core.models.CatalogSection("FOR_YOU", "NEEDS_SELECTION", 0) }
+        compose.onNodeWithText(activity.getString(R.string.for_you_start)).assertIsDisplayed()
+        // Исчерпанная колода без таймера: плитка предлагает rewarded за новую подборку.
+        compose.runOnIdle { section.value = com.example.film_app_mobile.core.models.CatalogSection("FOR_YOU", "EXHAUSTED", 0) }
+        compose.onNodeWithText(activity.getString(R.string.for_you_reward_hint)).assertIsDisplayed()
+        compose.onNodeWithText(activity.getString(R.string.for_you_reward)).assertIsDisplayed()
+        // Тап по исчерпанной плитке запускает рекламу, а не открывает экран свайпов.
+        compose.onNodeWithText(activity.getString(R.string.for_you_reward)).performClick()
+        compose.runOnIdle {
+            assertEquals(1, rewards)
+            assertEquals(0, opens)
+        }
+        compose.onNodeWithText(activity.getString(R.string.personal_empty)).assertDoesNotExist()
+        compose.onNodeWithText("Новая подборка через", substring = true).assertDoesNotExist()
+        // Без rewardAvailable (полное исчерпание/premium) плитка скрыта.
+        compose.runOnIdle { rewardAvailable.value = false }
+        compose.onNodeWithText(activity.getString(R.string.for_you_label)).assertDoesNotExist()
     }
 
     @Test
-    fun finalPersonalDecisionTriggersExitOnce() {
+    fun premiumNeverOffersRewardOrCountdown() {
+        val section = com.example.film_app_mobile.core.models.CatalogSection(
+            "FOR_YOU", "EXHAUSTED", 0, (Clock.System.now() + 2.seconds).toString()
+        )
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                AppTheme {
+                    SectionsForYou(emptyList(), section, {}, premium = true, rewardAvailable = true)
+                }
+            }
+        }
+        compose.onNodeWithText("Новая подборка через", substring = true).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.for_you_reward)).assertDoesNotExist()
+    }
+
+    @Test
+    fun finalPersonalDecisionExitsToHome() {
         var exits = 0
+        var backs = 0
         val activity = compose.activity
         MockWebServer().use { server ->
             server.start()
@@ -212,18 +352,20 @@ class PersonalDeckDeviceTest {
             }
             fun reply(body: String, code: Int = 200) =
                 server.enqueue(MockResponse.Builder().code(code).body(body).build())
-            fun catalog(count: Long, end: String? = null) =
+            fun catalog(count: Long) =
                 reply(
                     stack.json.encodeToString(
                         CatalogDto(
                             emptyList(),
+                            recommendations =
+                                if (count > 0) null
+                                else RecommendationSummary("EXHAUSTED", 0, rewardAvailable = true),
                             sections =
                                 listOf(
                                     CatalogSection(
                                         "FOR_YOU",
                                         if (count > 0) "READY" else "EXHAUSTED",
                                         count,
-                                        end,
                                     )
                                 ),
                         )
@@ -255,7 +397,6 @@ class PersonalDeckDeviceTest {
                     SectionRepository(session, stack),
                     ProfileRepository(session, api),
                     ContentTypeDataStore(activity, session),
-                    com.example.film_app_mobile.core.dataStore.RatingPromptDataStore(activity),
                 )
             fun awaitCard(id: Long) =
                 compose.waitUntil(10000) {
@@ -271,12 +412,10 @@ class PersonalDeckDeviceTest {
                         AppTheme {
                             DeckRoute(
                                 DeckSource.Personal,
-                                {},
+                                { backs++ },
                                 vm,
                                 home = { exits++ },
-                                // Demo interstitials load on real devices and block the exit
-                                // callback; the ad path is covered by PackCompletionDeviceTest.
-                                adsEnabled = false,
+                                adsEnabled = true,
                             )
                         }
                     }
@@ -292,14 +431,10 @@ class PersonalDeckDeviceTest {
                 compose.onNodeWithTag("swipe-deck").performTouchInput { swipeRight() }
                 awaitCard(2)
                 reply("")
-                catalog(0, (Clock.System.now() + 5.seconds).toString())
                 compose.onNodeWithTag("swipe-deck").performTouchInput { swipeRight() }
                 compose.waitUntil(12000) { exits == 1 }
-                assertTrue(vm.viewState.value.completed)
-                assertEquals(9, server.requestCount)
-                compose
-                    .onNodeWithText(activity.getString(R.string.finished_pack))
-                    .assertDoesNotExist()
+                compose.onAllNodes(isDialog()).assertCountEquals(0)
+                assertEquals(0, backs)
             } finally {
                 runBlocking { session.endSession() }
             }

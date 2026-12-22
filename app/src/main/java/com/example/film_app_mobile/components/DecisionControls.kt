@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.*
@@ -15,9 +16,14 @@ import androidx.compose.ui.unit.dp
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 
-// Крестовина-джойстик: верх — «Решить позже», низ — «Уже смотрел»,
-// лево — «Не буду», право — «Буду смотреть». Направления совпадают со свайпами,
-// каждая кнопка реагирует на движение карточки в свою сторону.
+private fun buttonSize(large: Boolean) = if (large) 58.dp else 46.dp
+
+private fun verticalOffset(large: Boolean, horizontalOnly: Boolean) =
+    if (horizontalOnly) 10.dp else if (large) 52.dp else 44.dp
+
+internal fun decisionControlsHeight(large: Boolean, horizontalOnly: Boolean) =
+    verticalOffset(large, horizontalOnly) * 2 + buttonSize(large) + 8.dp
+
 @Composable
 internal fun DecisionControls(
     enabled: Boolean,
@@ -26,16 +32,27 @@ internal fun DecisionControls(
     large: Boolean = false,
     exclude: String? = null,
     horizontalOnly: Boolean = false,
+    loading: Boolean = false,
     decide: (String) -> Unit,
 ) {
-    val button = if (large) 58.dp else 46.dp
+    val button = buttonSize(large)
     val icon = if (large) 26.dp else 20.dp
     val dx = if (large) 66.dp else 54.dp
-    val dy = if (horizontalOnly) 10.dp else if (large) 52.dp else 44.dp
+    val dy = verticalOffset(large, horizontalOnly)
     Box(
-        Modifier.fillMaxWidth().height(dy * 2 + button + 8.dp),
+        Modifier.fillMaxWidth().height(decisionControlsHeight(large, horizontalOnly)),
         contentAlignment = Alignment.Center,
     ) {
+        if (loading) {
+            val slot = Modifier.size(button).clip(CircleShape)
+            ContentSlot(Modifier.offset(x = -dx).then(slot))
+            ContentSlot(Modifier.offset(x = dx).then(slot))
+            if (!horizontalOnly) {
+                ContentSlot(Modifier.offset(y = -dy).then(slot))
+                ContentSlot(Modifier.offset(y = dy).then(slot))
+            }
+            return@Box
+        }
         // База джойстика в центре.
         Box(
             Modifier.size(button - 18.dp)

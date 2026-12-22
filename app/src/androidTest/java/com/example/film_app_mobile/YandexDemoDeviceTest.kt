@@ -19,6 +19,7 @@ class YandexDemoDeviceTest {
     @Test
     fun testInventory() {
         Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("liveAds") == "true")
+        check(BuildConfig.INTERSTITIAL_ID.startsWith("demo-interstitial-"))
         val activity = compose.activity
         runBlocking {
             withTimeout(60000) { (activity.application as ClickerApplication).adsReady.await() }
@@ -47,7 +48,7 @@ class YandexDemoDeviceTest {
         compose.runOnUiThread {
             loader = InterstitialAdLoader(activity)
             loader.loadAd(
-                AdRequest.Builder("demo-interstitial-yandex").build(),
+                AdRequest.Builder(BuildConfig.INTERSTITIAL_ID).build(),
                 object : InterstitialAdLoadListener {
                     override fun onAdFailedToLoad(error: AdRequestError) {
                         interstitial.complete("error " + error.code + " " + error.description)

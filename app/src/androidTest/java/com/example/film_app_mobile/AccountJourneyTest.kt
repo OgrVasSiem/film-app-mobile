@@ -1,5 +1,7 @@
 package com.example.film_app_mobile
 
+import com.example.film_app_mobile.core.models.SessionMode
+
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
@@ -133,7 +135,7 @@ class AccountJourneyTest {
             runBlocking { profileApi.delete("Bearer " + other.token, mapOf("confirmed" to true)) }
         }
         val film = runBlocking {
-            val pack = sectionApi.catalog("films", account.auth).packs.first { !it.locked }
+            val pack = sectionApi.catalog("films", account.auth).body()!!.packs.first { !it.locked }
             sectionApi
                 .page("films/packs/${pack.id}/films/page", account.auth, 10, null, null)
                 .items
@@ -148,7 +150,7 @@ class AccountJourneyTest {
                     val scope = rememberCoroutineScope()
                     com.example.film_app_mobile.components.deck.DeckCarousel(
                         listOf(film),
-                        false,
+                        com.example.film_app_mobile.presentation.RequestStatus.Success,
                         androidx.compose.ui.Modifier.fillMaxSize().testTag("journey-card"),
                     ) { movie, status, _ ->
                         scope.launch {

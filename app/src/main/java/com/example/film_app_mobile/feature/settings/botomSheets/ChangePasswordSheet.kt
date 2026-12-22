@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.components.*
+import com.example.film_app_mobile.components.botomSheets.AppBottomSheet
 import com.example.film_app_mobile.core.designsystem.component.*
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.presentation.RequestStatus
@@ -21,7 +22,11 @@ internal fun ChangePasswordSheet(
     var finishedEditing by remember { mutableStateOf(false) }
     val passwordValid = validPassword(next)
     val passwordError = finishedEditing && next.isNotEmpty() && !passwordValid
-    AppBottomSheet(dismiss, stringResource(R.string.change_password)) {
+    AppBottomSheet(
+        dismiss = dismiss,
+        dismissEnabled = !request.busy,
+        title = stringResource(R.string.change_password),
+    ) {
         AccountField(
             stringResource(R.string.current_password),
             current,

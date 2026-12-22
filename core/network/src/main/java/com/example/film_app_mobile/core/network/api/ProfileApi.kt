@@ -1,9 +1,25 @@
 package com.example.film_app_mobile.core.network.api
 
 import com.example.film_app_mobile.core.network.dto.*
+import okhttp3.RequestBody
 import retrofit2.http.*
 
 interface ProfileApi {
+    @GET("avatars")
+    suspend fun avatars(@Header("Authorization") auth: String): List<AvatarDto>
+
+    @PUT("me/avatar")
+    suspend fun selectAvatar(
+        @Header("Authorization") auth: String,
+        @Body selection: Map<String, String>,
+    ): ProfileDto
+
+    @PUT("me/avatar")
+    suspend fun uploadAvatar(
+        @Header("Authorization") auth: String,
+        @Body image: RequestBody,
+    ): ProfileDto
+
     @GET("me") suspend fun profile(@Header("Authorization") auth: String): ProfileDto
 
     @PUT("me/password")

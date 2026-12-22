@@ -21,7 +21,7 @@ import com.example.film_app_mobile.R
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.data.image.resolveImageUrl
-import com.example.film_app_mobile.ui.model.FilmPerson
+import com.example.film_app_mobile.core.models.FilmPerson
 
 @Composable
 internal fun FilmCredits(people: List<FilmPerson>, modifier: Modifier = Modifier) {

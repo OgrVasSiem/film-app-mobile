@@ -8,6 +8,7 @@ data class JointCatalogDto(
     val packs: List<JointPackDto> = emptyList(),
     val room: JointRoomDto? = null,
     val sessionsRemaining: Int? = null,
+    val dailyFreeRounds: Int? = null,
     val unlimited: Boolean = false,
     val adsEnabled: Boolean = false,
 )
@@ -25,8 +26,12 @@ data class JointPackDto(
 @Serializable
 data class JointRoomDto(
     val roomId: Long,
-    val code: String,
-    val inviteUrl: String,
+    val code: String? = null,
+    val inviteUrl: String? = null,
+    val mode: String = "SWIPES",
+    val capacity: Int = 2,
+    val activeSeat: Int? = null,
+    val players: List<JointPartnerDto> = emptyList(),
     val creator: Boolean,
     val contentType: String,
     val packId: Long? = null,
@@ -44,22 +49,30 @@ data class JointRoomDto(
 )
 
 @Serializable
-data class JointPartnerDto(val login: String, val online: Boolean, val lastSeen: String? = null)
+data class JointPartnerDto(
+    val login: String,
+    val online: Boolean,
+    val lastSeen: String? = null,
+    val me: Boolean = false,
+    val avatarUrl: String? = null,
+)
 
 @Serializable
 data class JointDecisionDto(
     val filmId: Long,
     val decision: String? = null,
     val partnerDecision: String? = null,
+    val answers: List<String> = emptyList(),
     val match: Boolean? = null,
 )
 
 @Serializable
 data class JointStatsDto(
-    val myYes: Int,
-    val myNo: Int,
-    val partnerYes: Int,
-    val partnerNo: Int,
+    val yesByPlayer: List<Int> = emptyList(),
+    val myYes: Int = 0,
+    val myNo: Int = 0,
+    val partnerYes: Int = 0,
+    val partnerNo: Int = 0,
     val matches: Int,
 )
 
@@ -67,13 +80,18 @@ data class JointStatsDto(
 data class JointMatchesDto(val cards: List<FilmDto>, val nextOffset: Int? = null)
 
 @Serializable
-data class CreateRoomBody(val contentType: String, val packId: Long? = null)
+data class CreateRoomBody(
+    val contentType: String,
+    val packId: Long? = null,
+    val capacity: Int? = null,
+    val localName: String? = null,
+)
 
 @Serializable
 data class JoinRoomBody(val code: String)
 
 @Serializable
-data class JointVoteBody(val decision: String, val round: Int)
+data class JointVoteBody(val decision: String, val round: Int, val seat: Int? = null)
 
 @Serializable
 data class JointRoundBody(val round: Int)

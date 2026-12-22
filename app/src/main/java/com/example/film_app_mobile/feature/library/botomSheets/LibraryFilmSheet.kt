@@ -3,8 +3,8 @@ package com.example.film_app_mobile.feature.library.botomSheets
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.film_app_mobile.R
+import com.example.film_app_mobile.components.botomSheets.FilmDetailSheet
 import com.example.film_app_mobile.core.models.ContentType
-import com.example.film_app_mobile.data.mapper.ui
 import com.example.film_app_mobile.feature.library.LibraryViewModel
 import com.example.film_app_mobile.feature.library.state.LibraryState
 
@@ -26,9 +26,9 @@ internal fun LibraryFilmSheet(
                 else -> null
             }
         FilmDetailSheet(
-            film.ui(),
-            type,
-            folder,
+            film = film,
+            type = type,
+            folder = folder,
             dismiss = viewModel::dismissDetails,
             status = status,
             rate = { value -> viewModel.rate(type, film.id, value) },

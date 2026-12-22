@@ -14,6 +14,7 @@ import com.example.film_app_mobile.core.resources.russianQuantity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.film_app_mobile.R
+import com.example.film_app_mobile.components.dialogs.AppAlertDialog
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import java.text.SimpleDateFormat
@@ -104,13 +105,19 @@ internal fun WeekActivityRow(streakDays: Int, activeDays: List<String>, small: B
 }
 
 @Composable
-internal fun StreakDialog(streakDays: Int, activeDays: List<String>, dismiss: () -> Unit) {
+internal fun StreakDialog(
+    visible: Boolean,
+    streakDays: Int,
+    activeDays: List<String>,
+    dismiss: () -> Unit,
+) {
     AppAlertDialog(
+        visible = visible,
         title = stringResource(R.string.profile_streak_title),
         text =
             LocalContext.current.russianQuantity(R.plurals.profile_days, streakDays) +
-                " " +
-                stringResource(R.string.streak_week_hint),
+                    " " +
+                    stringResource(R.string.streak_week_hint),
         icon = R.drawable.ic_fire_streak,
         iconTint = AppTheme.colors.gold,
         dismiss = dismiss,

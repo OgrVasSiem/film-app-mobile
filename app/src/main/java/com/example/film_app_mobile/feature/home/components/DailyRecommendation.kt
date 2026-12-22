@@ -50,8 +50,8 @@ import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
 import com.example.film_app_mobile.core.models.Mood
-import com.example.film_app_mobile.core.network.dto.FilmDto
-import com.example.film_app_mobile.core.network.dto.FilmPick
+import com.example.film_app_mobile.core.models.Film
+import com.example.film_app_mobile.core.models.FilmPick
 
 @Composable
 internal fun DailyRecommendation(
@@ -111,7 +111,7 @@ internal fun DailyRecommendation(
 
             single?.completedToday == true -> DailyPickCompleted(contentType)
             !busy -> EmptyListCard()
-            else -> ContentSlot(Modifier.height(150.dp))
+            else -> com.example.film_app_mobile.components.FilmRowSkeleton()
         }
     }
 }
@@ -193,7 +193,7 @@ private fun MoodSelector(mood: Mood, onMood: (Mood) -> Unit) {
 
 @Composable
 private fun RecommendationDetails(
-    film: FilmDto,
+    film: Film,
     contentType: ContentType,
     enabled: Boolean,
     showActions: Boolean = true,
@@ -223,9 +223,9 @@ private fun RecommendationDetails(
             )
 
             PosterRating(
-                rating = film.rating?.value,
+                rating = film.rating,
                 modifier = Modifier.align(Alignment.TopStart),
-                userRating = film.userRating?.value
+                userRating = film.userRating
             )
         }
         Column(

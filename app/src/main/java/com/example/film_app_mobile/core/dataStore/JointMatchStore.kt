@@ -59,6 +59,10 @@ internal class JointMatchStore(context: Context, private val namespace: String) 
         }
     }
 
+    suspend fun clear(owner: Long, type: ContentType) {
+        store.edit { prefs -> prefs.remove(key(owner, type.apiKey)) }
+    }
+
     suspend fun clear(owner: Long?) {
         if (owner == null) return
         store.edit { prefs -> ContentType.entries.forEach { prefs.remove(key(owner, it.apiKey)) } }

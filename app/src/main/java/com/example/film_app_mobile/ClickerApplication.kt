@@ -25,10 +25,20 @@ class ClickerApplication : Application(), SingletonImageLoader.Factory {
         get() = initialization
 
     // Загрузка картинок идёт через общий сетевой стек (с DoH-фолбэком DNS).
+    // Для картинок включаем ретраи и редиректы: API-клиент их запрещает,
+    // из-за чего постеры терялись при кратковременных сбоях сети.
+    private val imageClient by lazy {
+        networkStack.client.newBuilder()
+            .retryOnConnectionFailure(true)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
+
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components {
-                add(OkHttpNetworkFetcherFactory(callFactory = { networkStack.client }))
+                add(OkHttpNetworkFetcherFactory(callFactory = { imageClient }))
             }
             .build()
 

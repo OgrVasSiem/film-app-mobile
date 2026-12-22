@@ -18,7 +18,8 @@ sealed interface RequestStatus {
 
     data object Success : RequestStatus
 
-    data class Error(val message: Int, val text: String? = null, val autoRetry: Boolean = false) : RequestStatus
+    data class Error(val message: Int, val text: String? = null, val autoRetry: Boolean = false) :
+        RequestStatus
 
     val busy
         get() = this == Loading || this == RetryingConnection
@@ -75,8 +76,6 @@ class ScreenRequest(
                 try {
                     work()
                     ensureActive()
-                    // Keep skeletons on screen long enough for the shimmer to read,
-                    // even when the local backend answers in milliseconds.
                     val left = minLoadingMillis - (System.currentTimeMillis() - started)
                     if (left > 0) delay(left)
                     ensureActive()

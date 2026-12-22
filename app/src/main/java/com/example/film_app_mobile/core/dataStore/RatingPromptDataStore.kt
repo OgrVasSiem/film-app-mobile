@@ -7,9 +7,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 private val Context.ratingPreferences by preferencesDataStore("rating_preferences")
 
@@ -17,11 +14,19 @@ class RatingPromptDataStore @Inject constructor(@ApplicationContext context: Con
     private val store = context.ratingPreferences
     private val launches = intPreferencesKey("app_launches")
     private val done = booleanPreferencesKey("rating_done")
+    private val lastPrompt = intPreferencesKey("last_rating_launch")
 
-    val promptVisible: Flow<Boolean> =
-        store.data
-            .map { prefs -> (prefs[launches] ?: 0) in 2..3 && prefs[done] != true }
-            .distinctUntilChanged()
+    suspend fun claimPrompt(): Boolean {
+        var claimed = false
+        store.edit { prefs ->
+            val launch = prefs[launches] ?: 0
+            if (shouldAskForRating(launch, prefs[lastPrompt], prefs[done] == true)) {
+                prefs[lastPrompt] = launch
+                claimed = true
+            }
+        }
+        return claimed
+    }
 
     suspend fun registerLaunch() {
         store.edit { prefs ->
@@ -34,3 +39,6 @@ class RatingPromptDataStore @Inject constructor(@ApplicationContext context: Con
         store.edit { it[done] = true }
     }
 }
+
+internal fun shouldAskForRating(launch: Int, lastPrompt: Int?, done: Boolean): Boolean =
+    launch in 2..3 && !done && lastPrompt != launch

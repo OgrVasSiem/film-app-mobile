@@ -1,6 +1,7 @@
 package com.example.film_app_mobile
 
 import androidx.activity.compose.setContent
+import com.example.film_app_mobile.core.models.Film
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -13,15 +14,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
-import com.example.film_app_mobile.core.network.dto.FilmDto
-import com.example.film_app_mobile.core.network.dto.FilmPick
+import com.example.film_app_mobile.core.models.FilmPick
 import com.example.film_app_mobile.components.deck.DeckCarousel
+import com.example.film_app_mobile.components.deck.SwipeScreen
+import com.example.film_app_mobile.presentation.RequestStatus
 import com.example.film_app_mobile.feature.home.components.DailyRecommendation
-import com.example.film_app_mobile.feature.library.botomSheets.FilmDetailSheet
+import com.example.film_app_mobile.components.botomSheets.FilmDetailSheet
 import com.example.film_app_mobile.feature.library.components.LibraryPreview
 import com.example.film_app_mobile.feature.library.state.LibraryState
 import com.example.film_app_mobile.navigation.MovieApp
-import com.example.film_app_mobile.ui.model.Film
+import com.example.film_app_mobile.feature.review.components.EditorialRecommendations
 import org.junit.Rule
 import org.junit.Test
 
@@ -40,14 +42,10 @@ class NavigationTest {
         compose.runOnUiThread {
             activity.setContent {
                 AppTheme {
-                    com.example.film_app_mobile.components.RequestFeedback(
-                        status.value,
-                        retry = {
-                            status.value =
-                                com.example.film_app_mobile.presentation.RequestStatus.Success
-                        },
-                        hasContent = true,
-                    ) {
+                    com.example.film_app_mobile.components.RequestHost(false, false, {}, true) {
+                        com.example.film_app_mobile.components.TrackRequest(status.value, retry = {
+                            status.value = com.example.film_app_mobile.presentation.RequestStatus.Success
+                        })
                         com.example.film_app_mobile.core.designsystem.component.AppText("fixture")
                     }
                 }
@@ -64,6 +62,74 @@ class NavigationTest {
         compose.onNodeWithText(activity.getString(R.string.connection_error)).assertIsDisplayed()
         compose.waitUntil(8000) { status.value == com.example.film_app_mobile.presentation.RequestStatus.Success }
         compose.onNodeWithText("fixture").assertIsDisplayed()
+    }
+
+    @Test
+    fun serverMessageBelongsOnlyToCurrentDestination() {
+        val activity = compose.activity
+        var screen by mutableStateOf(1)
+        var retries = 0
+        compose.runOnUiThread {
+            activity.setContent {
+                AppTheme {
+                    com.example.film_app_mobile.components.RequestHost(false, false, {}, true) {
+                        if (screen == 1) {
+                            com.example.film_app_mobile.components.TrackRequest(
+                                com.example.film_app_mobile.presentation.RequestStatus.Error(R.string.server_error),
+                                { retries++ },
+                            )
+                        }
+                        com.example.film_app_mobile.core.designsystem.component.AppText("content")
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText(activity.getString(R.string.server_error)).assertIsDisplayed()
+        compose.onNodeWithText(activity.getString(R.string.retry)).performClick()
+        compose.runOnIdle {
+            org.junit.Assert.assertEquals(1, retries)
+            screen = 2
+        }
+        compose.onNodeWithText("content").assertIsDisplayed()
+        compose.onNodeWithText(activity.getString(R.string.server_error)).assertDoesNotExist()
+    }
+
+    @Test
+    fun shimmerAndCardUseSameBoundsAndRefreshRetainsCard() {
+        val activity = compose.activity
+        var cards by mutableStateOf(emptyList<Film>())
+        var status by mutableStateOf<RequestStatus>(RequestStatus.Loading)
+        compose.runOnUiThread {
+            activity.setContent {
+                AppTheme {
+                    SwipeScreen(
+                        title = "Deck",
+                        subtitle = null,
+                        cards = cards,
+                        type = ContentType.FILM,
+                        status = status,
+                        premium = false,
+                        adsEnabled = false,
+                        decisions = 0,
+                        back = {},
+                        open = {},
+                        choose = { _, _, _ -> },
+                        action = {},
+                    )
+                }
+            }
+        }
+        val loading = compose.onNodeWithTag("swipe-skeleton")
+        val deck = compose.onNodeWithTag("swipe-deck")
+        val bounds = loading.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle {
+            cards = listOf(Film(1L, "Fixture", "", null, 2020, null, emptyList(), 90, emptyList()))
+            status = RequestStatus.Success
+        }
+        org.junit.Assert.assertEquals(bounds, deck.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle { status = RequestStatus.Loading }
+        loading.assertDoesNotExist()
+        org.junit.Assert.assertEquals(bounds, deck.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
@@ -104,7 +170,7 @@ class NavigationTest {
     fun editorialGridShowsBothBadgesAndOpensSelectedPack() {
         val activity = compose.activity
         val pack =
-            com.example.film_app_mobile.core.network.dto.PackDto(
+            com.example.film_app_mobile.core.models.Pack(
                 123,
                 "Fixture",
                 "Hidden description",
@@ -117,7 +183,7 @@ class NavigationTest {
         compose.runOnUiThread {
             activity.setContent {
                 AppTheme {
-                    com.example.film_app_mobile.feature.home.components.EditorialRecommendations(
+                    EditorialRecommendations(
                         listOf(pack, pack.copy(id = 321, title = "Other", isCompleted = false))
                     ) {
                         opened = it.id
@@ -135,7 +201,7 @@ class NavigationTest {
     }
 
     @Test
-    fun premiumSheetSelectsTermAndCloses() {
+    fun premiumScreenSelectsTermAndCloses() {
         val activity = compose.activity
         compose.runOnUiThread {
             activity.setContent {
@@ -157,8 +223,7 @@ class NavigationTest {
         year.assertIsSelected()
         for (document in listOf(R.string.privacy_title, R.string.terms_title)) {
             compose.onNodeWithText(activity.getString(document)).performClick()
-            compose.onNodeWithText(activity.getString(R.string.buy_premium)).assertDoesNotExist()
-            compose.onNodeWithText(activity.getString(document)).assertIsDisplayed()
+            compose.onAllNodesWithText(activity.getString(document)).onLast().assertIsDisplayed()
             compose
                 .onNodeWithContentDescription(activity.getString(R.string.dismiss_sheet_icon))
                 .performClick()
@@ -166,7 +231,7 @@ class NavigationTest {
         }
         compose.onNodeWithText(activity.getString(R.string.buy_premium)).assertIsDisplayed()
         compose
-            .onNodeWithContentDescription(activity.getString(R.string.dismiss_sheet_icon))
+            .onNodeWithContentDescription(activity.getString(R.string.nav_back))
             .performClick()
         compose
             .onNodeWithText(activity.getString(R.string.premium_sheet_title))
@@ -177,7 +242,7 @@ class NavigationTest {
     fun dailyPickKeepsFilmVisibleAfterDecision() {
         val activity = compose.activity
         val film =
-            FilmDto(
+            Film(
                 id = 42,
                 title = "Daily fixture",
                 description = "",
@@ -342,7 +407,7 @@ class NavigationTest {
                     Column {
                         DeckCarousel(
                             listOf(film, film.copy(id = 2, title = "Second")),
-                            false,
+                            com.example.film_app_mobile.presentation.RequestStatus.Success,
                             Modifier.weight(1f).fillMaxWidth().testTag("carousel"),
                         ) { _, decision, reject ->
                             choices.add(decision)
@@ -375,7 +440,7 @@ class NavigationTest {
                 }
                 AppTheme {
                     Column {
-                        DeckCarousel(queue, false, Modifier.weight(1f).testTag("queue")) {
+                        DeckCarousel(queue, com.example.film_app_mobile.presentation.RequestStatus.Success, Modifier.weight(1f).testTag("queue")) {
                             movie,
                             status,
                             _ ->
@@ -405,7 +470,8 @@ class NavigationTest {
         compose.runOnUiThread {
             activity.setContent {
                 AppTheme {
-                    com.example.film_app_mobile.components.RequestFeedback(status.value, {}) {
+                    com.example.film_app_mobile.components.RequestHost(false, false, {}, true) {
+                        com.example.film_app_mobile.components.TrackRequest(status.value, {})
                         com.example.film_app_mobile.core.designsystem.component.AppText(
                             "Existing UI"
                         )
@@ -430,7 +496,7 @@ class NavigationTest {
                     com.example.film_app_mobile.feature.home.components.HomeDaily(
                         com.example.film_app_mobile.core.models.Period.DAY,
                         {},
-                        com.example.film_app_mobile.core.network.dto.CatalogSection("DAY", state, 0),
+                        com.example.film_app_mobile.core.models.CatalogSection("DAY", state, 0),
                         type = type,
                     )
                 }

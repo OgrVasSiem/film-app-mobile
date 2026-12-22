@@ -39,7 +39,7 @@ class SectionSwipeDeviceTest {
                 contentStore.select(ContentType.FILM)
             }
             val repo = SectionRepository(account, stack)
-            val vm = DeckViewModel(repo, ProfileRepository(account, api), contentStore, com.example.film_app_mobile.core.dataStore.RatingPromptDataStore(app))
+            val vm = DeckViewModel(repo, ProfileRepository(account, api), contentStore)
             val deck = runBlocking {
                 val pack =
                     repo.catalog(ContentType.FILM).packs.first {

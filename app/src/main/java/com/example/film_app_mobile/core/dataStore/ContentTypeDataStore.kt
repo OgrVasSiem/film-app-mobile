@@ -28,7 +28,7 @@ class ContentTypeDataStore @Inject constructor(
     internal suspend fun migrate(id: Long?) {
         store.edit { prefs ->
             val legacy = prefs.remove(stringPreferencesKey("content_type"))
-            if (id != null && legacy != null && prefs[key(id)] == null) prefs[key(id)] = legacy
+            if (id != null && prefs[key(id)] == null) prefs[key(id)] = legacy
         }
     }
 

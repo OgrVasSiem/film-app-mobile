@@ -69,7 +69,12 @@ internal fun TermSelector(selected: PremiumTerm, prices: Map<PremiumTerm, String
                             )
                     }
                 }
-                AppText(prices[term] ?: stringResource(if (loading) R.string.price_loading else R.string.price_missing), style = AppTheme.typography.button)
+                val price = prices[term]
+                if (price == null && loading) {
+                    com.example.film_app_mobile.components.ContentSlot(Modifier.size(60.dp, 20.dp))
+                } else {
+                    AppText(price ?: stringResource(R.string.price_missing), style = AppTheme.typography.button)
+                }
                 if (active)
                     Icon(
                         painterResource(R.drawable.sheet_check),

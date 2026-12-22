@@ -87,7 +87,14 @@ internal fun LibraryPreview(
                 )
             )
         } else if (items.isEmpty()) {
-            ContentSlot(Modifier.height(204.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), userScrollEnabled = false) {
+                items(4) {
+                    Column(Modifier.width(112.dp)) {
+                        ContentSlot(Modifier.height(168.dp))
+                        ContentSlot(Modifier.padding(top = 6.dp).height(32.dp))
+                    }
+                }
+            }
         } else {
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 204.dp),
@@ -128,7 +135,9 @@ internal fun LibraryPreview(
             }
         }
     }
-    Row(
+    if (state.sections.isEmpty() && state.request != com.example.film_app_mobile.presentation.RequestStatus.Success) {
+        ContentSlot(Modifier.padding(vertical = 8.dp).height(48.dp))
+    } else Row(
         Modifier.fillMaxWidth()
             .padding(vertical = 8.dp)
             .clip(RoundedCornerShape(16.dp))

@@ -43,6 +43,7 @@ internal fun PosterRating(
                     Modifier.size(12.dp),
                     tint = AppTheme.colors.gold,
                 )
+
                 AppText(
                     stringResource(R.string.rating_value, rating),
                     style = AppTheme.typography.button,

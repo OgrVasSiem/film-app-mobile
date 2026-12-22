@@ -4,7 +4,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.*
 import com.example.film_app_mobile.core.dataStore.ContentTypeDataStore
 import com.example.film_app_mobile.core.models.ContentType
-import com.example.film_app_mobile.core.network.dto.*
+import com.example.film_app_mobile.core.models.*
 import com.example.film_app_mobile.data.mapper.*
 import com.example.film_app_mobile.data.repository.SectionRepository
 import com.example.film_app_mobile.feature.library.state.LibraryState
@@ -68,23 +68,53 @@ constructor(
         }
     }
 
+    fun confirmClear(visible: Boolean) {
+        val state = viewState.value
+        if (state.request.busy || visible && state.jointMatches.isEmpty()) return
+        request.clearError()
+        _viewState.update { it.copy(confirmingClear = visible) }
+    }
+
+    fun clearJointMatches() {
+        val state = viewState.value
+        val type = state.contentType ?: return
+        if (!state.confirmingClear || state.jointMatches.isEmpty()) return
+        request.run {
+            repo.clearJointMatches(type)
+            _viewState.update {
+                if (it.contentType != type) it else it.copy(
+                    jointMatches = emptyList(),
+                    jointGroups = emptyList(),
+                    selectedGroup = null,
+                    confirmingClear = false,
+                )
+            }
+        }
+    }
+
+    fun selectGroup(key: String?) {
+        _viewState.update { it.copy(selectedGroup = key) }
+    }
+
     private fun show(overview: Overview) {
         _viewState.update { state ->
             state.copy(
                 sections =
                     overview.sections.mapValues { (_, section) ->
-                        section.items.take(5).map { it.ui() }
+                        section.items.take(5)
                     },
                 totals = overview.sections.mapValues { it.value.totalCount },
-                jointMatches = overview.jointMatches.orEmpty().map { it.ui() },
+                jointMatches = overview.jointMatches,
+                jointGroups = overview.jointGroups,
+                selectedGroup = state.selectedGroup?.takeIf { key -> overview.jointGroups.any { it.key == key } },
                 archiveCount = overview.sections["WONT_WATCH"]?.totalCount ?: 0L,
             )
         }
     }
 
     fun load(type: ContentType) {
-        if (viewState.value.contentType != type) return
-        request.run(autoRetry = true, minLoadingMillis = if (viewState.value.sections.isEmpty()) 600L else 0L) {
+        if (viewState.value.contentType != type || viewState.value.confirmingClear) return
+        request.run(autoRetry = true) {
             show(repo.overview(type))
         }
     }

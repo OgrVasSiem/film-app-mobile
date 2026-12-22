@@ -1,0 +1,48 @@
+<resources>
+    <string name="for_you_label">ДЛЯ ВАС</string>
+    <string name="for_you_premium">Premium</string>
+    <string name="for_you_cover">КИНОЗАВР</string>
+    <string name="for_you_unknown">?</string>
+    <string name="for_you_intro">Давайте узнаем ваш вкус</string>
+    <string name="for_you_intro_films">Добавьте хотя бы один фильм в «Буду смотреть», чтобы мы узнали ваш вкус.</string>
+    <string name="for_you_intro_series">Добавьте хотя бы один сериал в «Буду смотреть», чтобы мы узнали ваш вкус.</string>
+    <string name="for_you_training_progress">Знакомство · %1$d из %2$d</string>
+    <string name="for_you_start">Начать знакомство</string>
+    <string name="for_you_films">Подобрали кино на основе ваших предпочтений</string>
+    <string name="for_you_series">Подобрали сериалы на основе ваших предпочтений</string>
+    <string name="for_you_open">Смотреть подборку</string>
+    <string name="for_you_updated">Подборка обновлена</string>
+    <string name="for_you_continue">Продолжить выбор</string>
+    <string name="for_you_loading">Загрузка подборки…</string>
+    <string name="for_you_video_loading">Загружаем видео…</string>
+    <string name="for_you_video_unavailable">Видео пока недоступно. Попробуйте ещё раз или вернитесь на главную.</string>
+    <string name="for_you_video_skipped">Чтобы открыть новую подборку, досмотрите видео до конца.</string>
+    <string name="for_you_reward_retry">Просмотр засчитан. Не удалось получить подборку. Повторите запрос без нового просмотра.</string>
+    <string name="for_you_reward_hint">Посмотрите короткое видео — и мы сразу соберём для вас новую подборку</string>
+    <string name="for_you_reward">Смотреть рекламу</string>
+    <plurals name="for_you_movies_left">
+        <item quantity="one">Остался %1$d фильм</item>
+        <item quantity="few">Осталось %1$d фильма</item>
+        <item quantity="many">Осталось %1$d фильмов</item>
+        <item quantity="other">Осталось %1$d фильмов</item>
+    </plurals>
+    <plurals name="for_you_series_left">
+        <item quantity="one">Остался %1$d сериал</item>
+        <item quantity="few">Осталось %1$d сериала</item>
+        <item quantity="many">Осталось %1$d сериалов</item>
+        <item quantity="other">Осталось %1$d сериалов</item>
+    </plurals>
+
+    <string name="joint_history_all">Все %1$d</string>
+    <string name="joint_history_menu">Меню истории</string>
+    <string name="joint_history_clear">Очистить историю</string>
+    <string name="joint_history_company">Компания</string>
+    <string name="joint_history_extra">+%1$d</string>
+    <string name="joint_history_empty_films">Здесь появятся фильмы, которые понравились вам обоим или всей компании</string>
+    <string name="joint_history_empty_series">Здесь появятся сериалы, которые понравились вам обоим или всей компании</string>
+    <string name="joint_history_start_films">Выбрать кино вместе</string>
+    <string name="joint_history_start_series">Выбрать сериал вместе</string>
+    <string name="joint_ticket_cinema">КИНО</string>
+    <string name="joint_ticket_film">ФИЛЬМ</string>
+    <string name="joint_ticket_series">СЕРИАЛ</string>
+</resources>

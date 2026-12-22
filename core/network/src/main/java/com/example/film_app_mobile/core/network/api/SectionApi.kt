@@ -8,7 +8,22 @@ interface SectionApi {
     suspend fun catalog(
         @Path("type") type: String,
         @Header("Authorization") auth: String,
-    ): CatalogDto
+        @Header("If-None-Match") etag: String? = null,
+    ): retrofit2.Response<CatalogDto>
+
+    @PUT("{type}/packs/{id}/like")
+    suspend fun like(
+        @Path("type") type: String,
+        @Path("id") id: Long,
+        @Header("Authorization") auth: String,
+    )
+
+    @DELETE("{type}/packs/{id}/like")
+    suspend fun unlike(
+        @Path("type") type: String,
+        @Path("id") id: Long,
+        @Header("Authorization") auth: String,
+    )
 
     @GET
     suspend fun page(
@@ -19,6 +34,8 @@ interface SectionApi {
         @Query("status") status: String?,
         @Query("genre") genre: String? = null,
         @Query("sort") sort: String? = null,
+        @Query("includeDecided") includeDecided: Boolean? = null,
+        @Query("open") open: Boolean? = null,
     ): FilmPageDto
 
     @GET
@@ -28,7 +45,20 @@ interface SectionApi {
         @Query("mood") mood: String? = null,
     ): FilmPick
 
+    @POST("{type}/recommendations/deck/reward")
+    suspend fun deckReward(
+        @Path("type") type: String,
+        @Header("Authorization") auth: String,
+        @Body body: DeckRewardDto,
+    ): retrofit2.Response<Unit>
+
     @GET suspend fun overview(@Url url: String, @Header("Authorization") auth: String): Overview
+
+    @DELETE("{type}/library/joint-matches")
+    suspend fun clearJointMatches(
+        @Path("type") type: String,
+        @Header("Authorization") auth: String,
+    ): retrofit2.Response<Unit>
 
     @GET suspend fun card(@Url url: String, @Header("Authorization") auth: String): FilmDto
 

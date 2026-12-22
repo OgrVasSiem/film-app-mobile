@@ -1,6 +1,7 @@
 package com.example.film_app_mobile.feature.settings.botomSheets
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -8,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.components.*
+import com.example.film_app_mobile.components.botomSheets.AppBottomSheet
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.feature.settings.state.SettingsState
@@ -21,12 +23,16 @@ internal fun RenameSheet(
 ) {
     AppBottomSheet(
         dismiss = dismiss,
+        dismissEnabled = !state.request.busy,
         title = stringResource(R.string.rename_login),
         subtitle = stringResource(R.string.rename_hint),
     ) {
         AppText(stringResource(R.string.new_login), style = AppTheme.typography.caption)
         if (state.loginDraft.trim().equals(state.profile?.login, ignoreCase = true)) {
-            AppText(stringResource(R.string.rename_unchanged), color = AppTheme.colors.textSecondary)
+            AppText(
+                stringResource(R.string.rename_unchanged),
+                color = AppTheme.colors.textSecondary
+            )
         }
         val error = state.loginFeedback != null && state.loginFeedback != R.string.login_free
         state.loginFeedback?.let {
@@ -37,8 +43,8 @@ internal fun RenameSheet(
         }
         if (
             error &&
-                state.loginFeedback != R.string.login_rules &&
-                state.loginFeedback != R.string.login_taken
+            state.loginFeedback != R.string.login_rules &&
+            state.loginFeedback != R.string.login_taken
         ) {
             Link(stringResource(R.string.retry), !state.request.busy) { change(state.loginDraft) }
         }
@@ -49,7 +55,7 @@ internal fun RenameSheet(
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.request.busy,
             singleLine = true,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(12.dp),
             colors =
                 OutlinedTextFieldDefaults.colors(
                     errorTextColor = AppTheme.colors.swipeDislike,

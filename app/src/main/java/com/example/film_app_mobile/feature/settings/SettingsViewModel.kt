@@ -1,17 +1,14 @@
 package com.example.film_app_mobile.feature.settings
 
-import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.core.dataStore.AppThemeMode
 import com.example.film_app_mobile.core.dataStore.ThemeDataStore
-import com.example.film_app_mobile.data.repository.AuthRepository
 import com.example.film_app_mobile.data.repository.ProfileRepository
 import com.example.film_app_mobile.feature.settings.state.SettingsDialog
 import com.example.film_app_mobile.feature.settings.state.SettingsState
 import com.example.film_app_mobile.presentation.ScreenRequest
-import com.example.film_app_mobile.ui.model.Profile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import javax.inject.Inject

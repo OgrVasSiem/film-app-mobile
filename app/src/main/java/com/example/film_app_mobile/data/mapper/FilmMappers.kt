@@ -1,7 +1,8 @@
 package com.example.film_app_mobile.data.mapper
 
+import com.example.film_app_mobile.core.models.Film
+import com.example.film_app_mobile.core.models.WatchOnline
 import com.example.film_app_mobile.core.network.dto.*
-import com.example.film_app_mobile.ui.model.*
 
 internal fun FilmDto.ui() =
     Film(

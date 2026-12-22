@@ -10,11 +10,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.film_app_mobile.R
-import com.example.film_app_mobile.components.AppBottomSheet
+import com.example.film_app_mobile.components.botomSheets.AppBottomSheet
 
 @Composable
-internal fun LegalDocumentSheet(title: Int, dismiss: () -> Unit) {
-    AppBottomSheet(dismiss, stringResource(title)) {
+internal fun LegalDocumentSheet(title: Int?, dismiss: () -> Unit) {
+    if (title == null) return
+    AppBottomSheet(
+        dismiss = dismiss,
+        title = stringResource(title),
+    ) {
         AndroidView(
             modifier =
                 Modifier.fillMaxWidth().height(LocalConfiguration.current.screenHeightDp.dp * .62f),

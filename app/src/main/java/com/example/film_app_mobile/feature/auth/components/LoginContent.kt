@@ -62,7 +62,7 @@ internal fun LoginContent(
             AppText(stringResource(R.string.login_intro), color = AppTheme.colors.textSecondary)
         }
 
-        (state.request as? RequestStatus.Error)?.takeUnless { it.message == R.string.connection_error }?.let { error ->
+        (state.request as? RequestStatus.Error)?.takeUnless { it.message == R.string.connection_error || it.message == R.string.server_error }?.let { error ->
             AppText(error.text ?: stringResource(error.message), color = AppTheme.colors.swipeDislike)
         }
         LoginField(

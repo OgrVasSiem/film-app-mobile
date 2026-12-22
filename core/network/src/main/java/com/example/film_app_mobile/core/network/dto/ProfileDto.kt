@@ -14,6 +14,12 @@ data class ProfileDto(
     val streakDays: Int,
     val loginChangeRequired: Boolean = false,
     val activeDays: List<String> = emptyList(),
+    val avatarId: String? = null,
+    val avatarUrl: String? = null,
+    val totalDays: Int = 0,
 )
+
+@Serializable
+data class AvatarDto(val avatarId: String, val avatarUrl: String)
 
 @Serializable data class LoginAvailability(val login: String, val available: Boolean)

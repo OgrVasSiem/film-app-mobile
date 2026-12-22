@@ -19,7 +19,7 @@ import com.example.film_app_mobile.components.Poster
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.*
-import com.example.film_app_mobile.core.network.dto.CatalogSection
+import com.example.film_app_mobile.core.models.CatalogSection
 import com.example.film_app_mobile.core.resources.russianQuantity
 
 @Composable

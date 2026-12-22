@@ -1,24 +1,24 @@
 package com.example.film_app_mobile.feature.folder
 
-import androidx.compose.runtime.*
 import androidx.lifecycle.*
 import com.example.film_app_mobile.core.dataStore.ContentTypeDataStore
 import com.example.film_app_mobile.core.models.ContentType
 import com.example.film_app_mobile.core.models.LibraryFolder
-import com.example.film_app_mobile.core.network.dto.*
+import com.example.film_app_mobile.core.models.*
+import com.example.film_app_mobile.data.error.RequestFailure
 import com.example.film_app_mobile.data.repository.SectionRepository
 import com.example.film_app_mobile.feature.folder.state.FolderState
 import com.example.film_app_mobile.presentation.ScreenRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.currentCoroutineContext
 import javax.inject.Inject
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import com.example.film_app_mobile.R
 
 @HiltViewModel
-internal class FolderViewModel
-@Inject
-constructor(
+internal class FolderViewModel @Inject constructor(
     private val repo: SectionRepository,
     private val contentTypeStore: ContentTypeDataStore,
 ) : ViewModel() {
@@ -49,35 +49,86 @@ constructor(
         _viewState.update { it.copy(detail = null, detailStatus = null) }
     }
 
-    fun details(type: ContentType, id: Long) = request.run(autoRetry = true) {
-        val film = repo.card(type, id)
-        _viewState.update { it.copy(detail = film, detailStatus = null) }
+    fun details(
+        type: ContentType,
+        id: Long
+    ) = request.run(autoRetry = true) {
+        val state = viewState.value
+        val film = if (state.status == LibraryFolder.JOINT.name) {
+            state.cards.find { it.id == id } ?: return@run
+        } else repo.card(type, id)
+
+        _viewState.update {
+            it.copy(
+                detail = film,
+                detailStatus = null
+            )
+        }
     }
 
-    fun rate(type: ContentType, id: Long, value: Int?) {
+    fun rate(
+        type: ContentType,
+        id: Long,
+        value: Int?
+    ) {
         val state = viewState.value
         val original = state.ratingFor?.takeIf { it.id == id }
             ?: state.detail?.takeIf { it.id == id }
             ?: return
+
         request.run {
-            repo.rate(type, id, value)
-            val aggregate = recomputeAggregate(original.userRating, original.viewerRating, value)
+            repo.rate(
+                type = type,
+                id = id,
+                value = value
+            )
+
+            val aggregate = recomputeAggregate(
+                aggregate = original,
+                old = original.viewerRating,
+                new = value
+            )
+
             _viewState.update { current ->
                 if (current.contentType != type) return@update current
+
                 current.copy(
                     detail = current.detail?.let {
-                        if (it.id == id) it.copy(viewerRating = value, userRating = aggregate) else it
+                        if (it.id == id) {
+                            it.copy(
+                                viewerRating = value,
+                                userRating = aggregate.first,
+                                userVotes = aggregate.second,
+                            )
+                        } else {
+                            it
+                        }
                     },
                     cards = current.cards.map {
-                        if (it.id == id) it.copy(viewerRating = value, userRating = aggregate) else it
-                    },
+                        if (it.id == id) {
+                            it.copy(
+                                viewerRating = value,
+                                userRating = aggregate.first,
+                                userVotes = aggregate.second,
+                            )
+                        } else {
+                            it
+                        }
+                    }
                 )
             }
         }
     }
 
-    fun openRating(type: ContentType, id: Long) = request.run(autoRetry = true) {
-        val film = repo.card(type, id)
+    fun openRating(
+        type: ContentType,
+        id: Long
+    ) = request.run(autoRetry = true) {
+        val state = viewState.value
+        val film = if (state.status == LibraryFolder.JOINT.name) {
+            state.cards.find { it.id == id } ?: return@run
+        } else repo.card(type, id)
+
         _viewState.update { it.copy(ratingFor = film) }
     }
 
@@ -86,99 +137,213 @@ constructor(
     }
 
     private fun recomputeAggregate(
-        aggregate: UserRatingDto?,
+        aggregate: Film,
         old: Int?,
         new: Int?,
-    ): UserRatingDto? {
-        var votes = aggregate?.votes ?: 0L
-        var sum = (aggregate?.value ?: 0.0) * votes
-        if (old != null) { sum -= old; votes -= 1 }
-        if (new != null) { sum += new; votes += 1 }
+    ): Pair<Double?, Long> {
+        var votes = aggregate.userVotes ?: 0L
+        var sum = (aggregate.userRating ?: 0.0) * votes
+        if (old != null) {
+            sum -= old; votes -= 1
+        }
+        if (new != null) {
+            sum += new; votes += 1
+        }
         return if (votes > 0)
-            UserRatingDto(sum / votes, votes)
-        else null
+            sum / votes to votes
+        else null to 0L
     }
 
-    fun load(type: ContentType, status: String) {
-        if (viewState.value.contentType != type) return
+    fun load(type: ContentType, status: String, filter: JointFilter? = null) {
+        if (viewState.value.contentType != type || viewState.value.confirmingClear) return
+
         if (viewState.value.status != status) {
             request.reset()
-            _viewState.value = FolderState(contentType = type, status = status)
+            _viewState.value = FolderState(
+                contentType = type,
+                status = status,
+                groupKey = filter?.takeIf { it.type == type && status == LibraryFolder.JOINT.name }?.key,
+            )
         }
-        request.run(autoRetry = true, minLoadingMillis = if (viewState.value.cards.isEmpty()) 600L else 0L) {
-            refresh(type, status)
+
+        request.run(autoRetry = true) {
+            refresh(
+                type = type,
+                status = status
+            )
         }
     }
 
-    private suspend fun refresh(type: ContentType, status: String) {
+    private suspend fun refresh(
+        type: ContentType,
+        status: String
+    ) {
         if (status == LibraryFolder.JOINT.name) {
-            val matches = repo.overview(type).jointMatches.orEmpty()
-            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val overview = repo.overview(type)
+            val matches = overview.jointMatches
+            currentCoroutineContext().ensureActive()
+
             _viewState.update { state ->
                 state.copy(
                     cards = matches,
+                    groups = overview.jointGroups,
+                    groupKey = state.groupKey?.takeIf { key -> overview.jointGroups.any { it.key == key } },
                     genre = state.genre?.takeIf { genre -> matches.any { genre in it.genres } },
                     cursor = null,
                 )
             }
             return
         }
-        page(type, status, null)
-        // Все фильмы фильтра удалены — сбрасываем жанр и сразу показываем остальные.
-        if (viewState.value.cards.isEmpty() && viewState.value.genre != null) {
-            _viewState.update { it.copy(genre = null) }
-            page(type, status, null)
-        }
+
+        page(
+            type = type,
+            status = status,
+            after = null
+        )
     }
 
-    fun filter(type: ContentType, status: String, genre: String?, sort: String) {
-        if (viewState.value.savingDecision) return
-        if (status == LibraryFolder.JOINT.name) {
-            _viewState.update { it.copy(genre = genre, sort = sort) }
-            return
-        }
-        request.reset()
-        _viewState.update {
-            FolderState(contentType = type, status = status, genre = genre, sort = sort)
-        }
-        load(type, status)
+    fun confirmClear(visible: Boolean) {
+        val state = viewState.value
+        if (state.request.busy || state.status != LibraryFolder.JOINT.name) return
+        if (visible && state.cards.isEmpty()) return
+        request.clearError()
+        _viewState.update { it.copy(confirmingClear = visible) }
     }
 
-    fun more(type: ContentType, status: String) =
-        request.run(autoRetry = true) {
-            val next = viewState.value.cursor ?: return@run
-            _viewState.update { it.copy(paging = true, pageError = null) }
-            try {
-                page(type, status, next)
-                _viewState.update { it.copy(paging = false) }
-            } catch (e: Exception) {
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                val error =
-                    (e as? com.example.film_app_mobile.data.error.RequestFailure)?.messageId
-                        ?: com.example.film_app_mobile.R.string.request_error
-                _viewState.update { it.copy(paging = false, pageError = error) }
-                if (error == com.example.film_app_mobile.R.string.connection_error) throw e
+    fun clearJointMatches() {
+        val state = viewState.value
+        val type = state.contentType ?: return
+        if (!state.confirmingClear || state.status != LibraryFolder.JOINT.name || state.cards.isEmpty()) return
+        request.run {
+            repo.clearJointMatches(type)
+            _viewState.update {
+                if (it.contentType != type || it.status != state.status) it
+                else FolderState(contentType = type, status = state.status, request = it.request)
             }
         }
+    }
 
-    private suspend fun page(type: ContentType, status: String, after: String?) {
-        val filter = viewState.value
-        val result =
-            repo.page(type, "library/page", status, after, filter.cards, filter.genre, filter.sort)
-        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+    fun group(key: String?) {
+        _viewState.update { it.copy(groupKey = key, genre = null) }
+    }
+
+    fun filter(
+        type: ContentType,
+        status: String,
+        genre: String?,
+        sort: String
+    ) {
+        if (viewState.value.savingDecision) return
+
+        if (status == LibraryFolder.JOINT.name) {
+            _viewState.update {
+                it.copy(
+                    genre = genre,
+                    sort = sort
+                )
+            }
+            return
+        }
+
+        request.reset()
+
         _viewState.update {
-            it.copy(cards = result.items, cursor = result.nextCursor, pageError = null)
+            FolderState(
+                contentType = type,
+                status = status,
+                genre = genre,
+                sort = sort
+            )
+        }
+
+        load(
+            type = type,
+            status = status
+        )
+    }
+
+    fun more(
+        type: ContentType,
+        status: String
+    ) {
+        request.run(autoRetry = true) {
+            val next = viewState.value.cursor ?: return@run
+
+            _viewState.update {
+                it.copy(
+                    paging = true,
+                    pageError = null
+                )
+            }
+
+            try {
+                page(
+                    type = type,
+                    status = status,
+                    after = next
+                )
+
+                _viewState.update { it.copy(paging = false) }
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+
+                val error = (e as? RequestFailure)?.messageId ?: R.string.request_error
+
+                _viewState.update {
+                    it.copy(
+                        paging = false,
+                        pageError = error
+                    )
+                }
+
+                if (error == R.string.connection_error) throw e
+            }
         }
     }
 
-    fun choose(type: ContentType, status: String, id: Long, target: String?) =
+    private suspend fun page(
+        type: ContentType,
+        status: String,
+        after: String?
+    ) {
+        val filter = viewState.value
+
+        val result = repo.page(
+            type = type,
+            path = "library/page",
+            status = status,
+            cursor = after,
+            previous = filter.cards,
+            genre = filter.genre,
+            sort = filter.sort
+        )
+
+        currentCoroutineContext().ensureActive()
+
+        _viewState.update {
+            it.copy(
+                cards = result.items,
+                cursor = result.nextCursor,
+                pageError = null
+            )
+        }
+    }
+
+    fun choose(
+        type: ContentType,
+        status: String,
+        id: Long,
+        target: String?
+    ) {
         request.run {
             _viewState.update { it.copy(savingDecision = true) }
+
             try {
                 repo.decide(type, id, target)
             } finally {
                 _viewState.update { it.copy(savingDecision = false) }
             }
+
             _viewState.update { state ->
                 state.copy(
                     detailStatus = if (state.detail?.id == id) target else state.detailStatus,
@@ -189,18 +354,40 @@ constructor(
                     },
                 )
             }
+
             if (target == status) {
-                // A second action in the open sheet can move the film back into this folder.
-                // Reconcile its server sort position without replacing the list with page one.
                 request.continueWith {
                     val filter = viewState.value
                     val count = filter.cards.size + 1
-                    var result = repo.page(type, "library/page", status, null, genre = filter.genre, sort = filter.sort)
+                    var result = repo.page(
+                        type = type,
+                        path = "library/page",
+                        status = status,
+                        cursor = null,
+                        genre = filter.genre,
+                        sort = filter.sort
+                    )
+
                     while (result.items.size < count && result.nextCursor != null) {
-                        result = repo.page(type, "library/page", status, result.nextCursor, result.items, filter.genre, filter.sort)
+                        result = repo.page(
+                            type = type,
+                            path = "library/page",
+                            status = status,
+                            cursor = result.nextCursor,
+                            previous = result.items,
+                            genre = filter.genre,
+                            sort = filter.sort
+                        )
                     }
-                    _viewState.update { it.copy(cards = result.items, cursor = result.nextCursor) }
+
+                    _viewState.update {
+                        it.copy(
+                            cards = result.items,
+                            cursor = result.nextCursor
+                        )
+                    }
                 }
             }
         }
+    }
 }

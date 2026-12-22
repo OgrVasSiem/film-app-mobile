@@ -10,35 +10,51 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.film_app_mobile.R
 import com.example.film_app_mobile.components.*
+import com.example.film_app_mobile.components.botomSheets.FilmDetailSheet
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
-import com.example.film_app_mobile.feature.library.botomSheets.FilmDetailSheet
-import com.example.film_app_mobile.ui.model.*
+import com.example.film_app_mobile.core.models.Film
 
 @Composable
-internal fun DeckPoster(movie: Film, type: ContentType, openDetail: ((Long) -> Unit)? = null) {
-
+internal fun DeckPoster(
+    movie: Film,
+    type: ContentType,
+    enabled: Boolean = true,
+    openDetail: ((Long) -> Unit)? = null
+) {
     var details by remember(movie.id) { mutableStateOf(false) }
+
     if (details) {
-        FilmDetailSheet(film = movie, type = type, dismiss = { details = false })
+        FilmDetailSheet(
+            film = movie,
+            type = type,
+            dismiss = { details = false }
+        )
     }
 
     Box(
         modifier =
-            Modifier.fillMaxSize().clickable {
-                if (openDetail != null) openDetail(movie.id) else details = true
-            }
+            Modifier
+                .fillMaxSize()
+                .clickable(enabled = enabled) {
+                    if (openDetail != null) openDetail(movie.id) else details = true
+                }
     ) {
-        Poster(url = movie.posterUrl, modifier = Modifier.fillMaxSize(), scale = ContentScale.Crop)
+        Poster(
+            url = movie.posterUrl,
+            modifier = Modifier.fillMaxSize(),
+            scale = ContentScale.Crop
+        )
 
         Box(
-            Modifier.fillMaxSize()
+            Modifier
+                .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Black.copy(alpha = 0f),
@@ -49,10 +65,11 @@ internal fun DeckPoster(movie: Film, type: ContentType, openDetail: ((Long) -> U
                 )
         )
 
-        PosterRating(movie.rating, Modifier.align(Alignment.TopStart), movie.userRating)
-
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AppText(
@@ -64,17 +81,18 @@ internal fun DeckPoster(movie: Film, type: ContentType, openDetail: ((Long) -> U
                     ),
                 color = Color.White,
                 maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis,
             )
 
             val meta = metadata(movie, type)
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (meta.isNotBlank())
                     AppText(
-                        meta,
+                        text = meta,
                         style =
                             AppTheme.typography.caption.copy(
                                 fontSize = (AppTheme.typography.caption.fontSize.value + 1).sp
@@ -84,12 +102,16 @@ internal fun DeckPoster(movie: Film, type: ContentType, openDetail: ((Long) -> U
             }
 
             val genres = movie.genres.filter(String::isNotBlank).take(3)
+
             if (genres.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     genres.forEach { genre ->
                         AppText(
-                            genre,
-                            Modifier.clip(RoundedCornerShape(8.dp))
+                            text = genre,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(Color.White.copy(alpha = .12f))
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                             style = AppTheme.typography.caption,
@@ -105,11 +127,11 @@ internal fun DeckPoster(movie: Film, type: ContentType, openDetail: ((Long) -> U
                     movie.description,
                     style =
                         AppTheme.typography.synopsis.copy(
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Normal
+                            fontWeight = FontWeight.Normal
                         ),
                     color = Color.White.copy(alpha = .75f),
                     maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
                 )
         }
     }

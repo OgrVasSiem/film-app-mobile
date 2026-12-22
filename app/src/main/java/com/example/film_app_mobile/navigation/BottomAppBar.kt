@@ -17,24 +17,40 @@ import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.Tabs
 
 @Composable
-internal fun BottomAppBar(current: NavKey, select: (Page) -> Unit) {
-    Column(modifier = Modifier.background(AppTheme.colors.surface)) {
-        Spacer(Modifier.fillMaxWidth().height(1.dp).background(AppTheme.colors.border))
+internal fun BottomAppBar(
+    current: NavKey,
+    select: (Page) -> Unit
+) {
+    Column(
+        modifier = Modifier.background(AppTheme.colors.surface)
+    ) {
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(AppTheme.colors.border)
+        )
 
-        Row(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup()
+        ) {
             for (tab in Tabs.entries) {
                 val page = tab.page
                 val label = tab.label
                 val icon = tab.icon
-
-                val selected =
-                    current == page ||
-                        (current is Page.Folder && page == Page.Library) ||
-                        (current is Page.Settings && page == Page.Profile)
-
+                val selected = when (current) {
+                    is Page.Folder -> page == Page.Library
+                    is Page.Author -> page == Page.Review
+                    Page.Settings, Page.Avatar -> page == Page.Profile
+                    else -> current == page
+                }
                 val tint = if (selected) AppTheme.colors.accent else AppTheme.colors.textSecondary
+
                 Column(
-                    Modifier.weight(1f)
+                    Modifier
+                        .weight(1f)
                         .selectable(selected = selected, role = Role.Tab) { select(page) }
                         .heightIn(min = 60.dp)
                         .padding(vertical = 6.dp),
@@ -44,7 +60,7 @@ internal fun BottomAppBar(current: NavKey, select: (Page) -> Unit) {
                     Image(
                         painterResource(icon),
                         null,
-                        Modifier.size(22.dp),
+                        Modifier.size(32.dp),
                         colorFilter = ColorFilter.tint(tint),
                     )
 

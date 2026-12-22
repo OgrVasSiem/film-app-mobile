@@ -3,25 +3,34 @@ package com.example.film_app_mobile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.film_app_mobile.core.dataStore.AppThemeMode
+import com.example.film_app_mobile.core.dataStore.RatingPromptDataStore
 import com.example.film_app_mobile.core.dataStore.ThemeDataStore
+import com.example.film_app_mobile.core.models.SessionMode
+import com.example.film_app_mobile.data.billing.RuStoreBilling
+import com.example.film_app_mobile.data.error.RequestFailure
+import com.example.film_app_mobile.data.repository.ProfileRepository
+import com.example.film_app_mobile.data.session.AccountSession
+import com.example.film_app_mobile.data.session.InternetConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 internal class MainViewModel
 @Inject
 constructor(
-    private val account: com.example.film_app_mobile.data.session.AccountSession,
-    private val profiles: com.example.film_app_mobile.data.repository.ProfileRepository,
-    connection: com.example.film_app_mobile.data.session.InternetConnection,
+    private val account: AccountSession,
+    private val profiles: ProfileRepository,
     private val themeStore: ThemeDataStore,
-    private val billing: com.example.film_app_mobile.data.billing.RuStoreBilling,
-    private val rating: com.example.film_app_mobile.core.dataStore.RatingPromptDataStore,
+    private val billing: RuStoreBilling,
+    private val rating: RatingPromptDataStore,
+    connection: InternetConnection,
 ) : ViewModel() {
     init {
         viewModelScope.launch { rating.registerLaunch() }
@@ -52,16 +61,19 @@ constructor(
             if (connected != true) return@collectLatest
             account.restore()
             account.session.collectLatest { mode ->
-                if (mode != com.example.film_app_mobile.data.session.SessionMode.Server)
+                if (mode != SessionMode.Server) {
                     return@collectLatest
+                }
+
                 verifySubscription()
+
                 while (true) {
                     try {
                         profiles.fresh()
-                    } catch (_: com.example.film_app_mobile.data.error.RequestFailure) {
-                        // Keep the last confirmed entitlement during a temporary outage.
+                    } catch (_: RequestFailure) {
                     }
-                    kotlinx.coroutines.delay(60_000)
+
+                    delay(60_000.milliseconds)
                 }
             }
         }
@@ -72,8 +84,7 @@ constructor(
         val sub = billing.activeSubscription() ?: return
         try {
             profiles.syncSubscription(sub.purchaseId, sub.productId, sub.expirationMillis, sub.sandbox)
-        } catch (_: com.example.film_app_mobile.data.error.RequestFailure) {
-            // The next profile refresh will read the server's entitlement.
+        } catch (_: RequestFailure) {
         }
     }
 }

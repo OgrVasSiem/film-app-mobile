@@ -15,11 +15,20 @@ data class CatalogDto(
 @Serializable
 data class FilmPageDto(
     val items: List<FilmDto>,
-    val nextCursor: String?,
+    val nextCursor: String? = null,
     val state: String? = null,
+    val onboarding: Boolean = false,
+    val rewardAvailable: Boolean? = null,
 )
 
-@Serializable data class RecommendationSummary(val deckState: String, val availableCount: Long)
+@Serializable data class RecommendationSummary(
+    val deckState: String,
+    val availableCount: Long,
+    val onboarding: Boolean = false,
+    val rewardAvailable: Boolean = false,
+)
+
+@Serializable data class DeckRewardDto(val eventId: String)
 
 @Serializable
 data class FilmPick(
@@ -35,6 +44,16 @@ data class FilmPick(
 data class Overview(
     val sections: Map<String, Section>,
     val jointMatches: List<FilmDto>? = null,
+    val jointGroups: List<JointGroupDto>? = null,
+)
+
+@Serializable
+data class JointGroupDto(
+    val key: String,
+    val kind: String,
+    val names: List<String> = emptyList(),
+    val filmIds: List<Long> = emptyList(),
+    val avatarUrls: List<String?> = emptyList(),
 )
 
 @Serializable data class Section(val totalCount: Long, val items: List<FilmDto>)

@@ -36,8 +36,8 @@ android {
         applicationId = "com.kinozavr.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 6
+        versionName = "1.1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "PREMIUM_ENABLED", "true")
         buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", ruStoreProperty("RUSTORE_CONSOLE_APP_ID"))
@@ -59,7 +59,8 @@ android {
         debug {
             buildConfigField("String", "REWARDED_ID", "demo-rewarded-yandex".asBuildConfigString())
             buildConfigField("String", "BANNER_ID", "demo-banner-yandex".asBuildConfigString())
-            buildConfigField("String", "INTERSTITIAL_ID", "demo-interstitial-yandex".asBuildConfigString())
+            buildConfigField("String", "NATIVE_ID", "demo-native-content-yandex".asBuildConfigString())
+            buildConfigField("String", "INTERSTITIAL_ID", "demo-interstitial-adfox-image".asBuildConfigString())
             buildConfigField("String", "API_BASE_URL", debugApiUrl.get().asBuildConfigString())
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
@@ -67,6 +68,7 @@ android {
         release {
             buildConfigField("String", "REWARDED_ID", "R-M-20569243-3".asBuildConfigString())
             buildConfigField("String", "BANNER_ID", "R-M-20569243-1".asBuildConfigString())
+            buildConfigField("String", "NATIVE_ID", "R-M-20569243-4".asBuildConfigString())
             buildConfigField("String", "INTERSTITIAL_ID", "R-M-20569243-2".asBuildConfigString())
             buildConfigField("String", "API_BASE_URL", releaseApiUrl.get().asBuildConfigString())
             if (keystorePropsFile.exists()) {
@@ -148,6 +150,7 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
+    implementation(libs.androidx.exif)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 

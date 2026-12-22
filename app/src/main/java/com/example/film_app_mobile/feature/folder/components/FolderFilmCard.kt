@@ -29,7 +29,7 @@ import com.example.film_app_mobile.components.*
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
-import com.example.film_app_mobile.core.network.dto.FilmDto
+import com.example.film_app_mobile.core.models.Film
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 // мета caption в одну строку, описание body, внизу — «Кинопоиск» и пилюля «Твоя оценка» с шевроном.
 @Composable
 internal fun FolderFilmCard(
-    film: FilmDto,
+    film: Film,
     type: ContentType,
     status: String?,
     busy: Boolean,
@@ -254,7 +254,7 @@ internal fun FolderFilmCard(
                             color = AppTheme.colors.textSecondary,
                         )
                         AppText(
-                            film.rating?.value?.let { stringResource(R.string.rating_value, it) }
+                            film.rating?.let { stringResource(R.string.rating_value, it) }
                                 ?: "—",
                             style = AppTheme.typography.cardTitle,
                             color = AppTheme.colors.gold,

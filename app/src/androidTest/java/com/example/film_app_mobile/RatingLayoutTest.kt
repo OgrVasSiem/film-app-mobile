@@ -1,6 +1,7 @@
 package com.example.film_app_mobile
 
 import androidx.activity.compose.setContent
+import com.example.film_app_mobile.core.models.Film
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,10 +13,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.example.film_app_mobile.components.RatingStarsDialog
+import com.example.film_app_mobile.components.dialogs.RatingStarsDialog
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
-import com.example.film_app_mobile.core.network.dto.FilmDto
 import com.example.film_app_mobile.feature.auth.components.WelcomeContent
 import com.example.film_app_mobile.feature.folder.components.FolderFilmCard
 import com.example.film_app_mobile.feature.onboarding.components.StepHint
@@ -90,7 +90,7 @@ class RatingLayoutTest {
         show {
             Box(Modifier.width(300.dp)) {
                 FolderFilmCard(
-                    film = FilmDto(1, "Тест", "", null, 2026, null, emptyList(), 95, emptyList(), viewerRating = 7),
+                    film = Film(1, "Тест", "", null, 2026, null, emptyList(), 95, emptyList(), viewerRating = 7),
                     type = ContentType.FILM,
                     status = "WATCHED",
                     busy = false,

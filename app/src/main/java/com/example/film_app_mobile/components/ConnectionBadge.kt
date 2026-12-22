@@ -2,6 +2,7 @@ package com.example.film_app_mobile.components
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -26,6 +27,8 @@ internal fun ConnectionBadge(
     visible: Boolean,
     retry: (() -> Unit)? = null,
     message: Int = R.string.connection_error,
+    text: String? = null,
+    manualRetry: (() -> Unit)? = null,
     hasTopBar: Boolean = true,
 ) {
     val latest by rememberUpdatedState(retry)
@@ -49,15 +52,30 @@ internal fun ConnectionBadge(
             enter = slideInVertically { -it } + fadeIn(),
             exit = slideOutVertically { -it } + fadeOut(),
         ) {
-            AppText(
-                stringResource(message),
-                Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     .background(AppTheme.colors.connectionBadge, RoundedCornerShape(16.dp))
                     .padding(horizontal = 16.dp, vertical = 10.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
-                style = AppTheme.typography.caption,
-                color = AppTheme.colors.onConnectionBadge,
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AppText(
+                    text ?: stringResource(message),
+                    Modifier.weight(1f, fill = false),
+                    style = AppTheme.typography.caption,
+                    color = AppTheme.colors.onConnectionBadge,
+                )
+                if (manualRetry != null) {
+                    AppText(
+                        stringResource(R.string.retry),
+                        Modifier.clickable(role = Role.Button, onClick = manualRetry)
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        style = AppTheme.typography.button,
+                        color = AppTheme.colors.onConnectionBadge,
+                    )
+                }
+            }
         }
     }
 }

@@ -33,6 +33,7 @@ class CatalogOwnerTest {
                 profiles,
                 store,
                 com.example.film_app_mobile.core.dataStore.MoodDataStore(context, account, store),
+                com.example.film_app_mobile.core.dataStore.RatingPromptDataStore(context),
             )
         val library = LibraryViewModel(repo, store)
         suspend fun checkType(type: ContentType) {

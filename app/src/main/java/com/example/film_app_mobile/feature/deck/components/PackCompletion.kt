@@ -5,16 +5,20 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.film_app_mobile.ClickerApplication
 import com.example.film_app_mobile.ads.PackInterstitial
-import com.example.film_app_mobile.feature.deck.state.DeckState
 
 @Composable
-internal fun PackCompletion(state: DeckState, adsEnabled: Boolean, home: () -> Unit) {
+internal fun PackCompletion(
+    confirmed: Boolean,
+    adsEnabled: Boolean,
+    home: () -> Unit
+) {
     val activity = LocalActivity.current
-    val interstitial =
-        remember(activity, adsEnabled) {
-            if (activity != null && adsEnabled) PackInterstitial(activity) else null
-        }
+    val interstitial = remember(activity, adsEnabled) {
+        if (activity != null && adsEnabled) PackInterstitial(activity) else null
+    }
+
     DisposableEffect(interstitial) { onDispose { interstitial?.dispose() } }
+
     LaunchedEffect(interstitial) {
         if (interstitial != null && activity != null) {
             (activity.application as ClickerApplication).adsReady.await()
@@ -24,12 +28,13 @@ internal fun PackCompletion(state: DeckState, adsEnabled: Boolean, home: () -> U
 
     val navigate by rememberUpdatedState(home)
     var attempted by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(state.completed, interstitial) {
-        if (state.completed) {
+
+    LaunchedEffect(confirmed, interstitial) {
+        if (confirmed) {
             if (
                 interstitial != null &&
-                    activity != null &&
-                    !attempted
+                activity != null &&
+                !attempted
             ) {
                 attempted = true
                 interstitial.show(activity) { navigate() }

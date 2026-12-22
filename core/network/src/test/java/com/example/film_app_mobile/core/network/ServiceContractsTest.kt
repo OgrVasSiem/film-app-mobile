@@ -57,7 +57,7 @@ class ServiceContractsTest {
             respond(
                 """{"packs":[{"id":3,"title":"Pack","description":"","premium":true,"locked":false}],"covers":{}}"""
             )
-            assertEquals(false, sections.catalog("films", bearer).packs.single().locked)
+            assertEquals(false, sections.catalog("films", bearer).body()!!.packs.single().locked)
             verify("GET", "films/catalog")
             respond("""{"items":$films,"nextCursor":null}""")
             val film =

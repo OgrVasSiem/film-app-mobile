@@ -1,13 +1,15 @@
 package com.example.film_app_mobile.data.session
 
 import android.content.Context
-import com.example.film_app_mobile.core.resources.russianQuantity
 import androidx.core.content.edit
 import com.example.film_app_mobile.R
+import com.example.film_app_mobile.core.dataStore.ContentTypeDataStore
 import com.example.film_app_mobile.core.dataStore.PremiumDataStore
+import com.example.film_app_mobile.core.models.SessionMode
 import com.example.film_app_mobile.core.network.api.ProfileApi
 import com.example.film_app_mobile.core.network.dto.ProfileDto
 import com.example.film_app_mobile.core.network.dto.SessionDto
+import com.example.film_app_mobile.core.resources.russianQuantity
 import com.example.film_app_mobile.data.error.RequestFailure
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -25,17 +27,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.HttpException
 
-enum class SessionMode {
-    Guest,
-    Restoring,
-    Retry,
-    Server,
-}
-
 @Singleton
-class AccountSession
-@Inject
-constructor(
+class AccountSession @Inject constructor(
     @ApplicationContext private val context: Context,
     private val profileApi: ProfileApi,
     @Named("serverNamespace") internal val namespace: String = "",
@@ -79,6 +72,8 @@ constructor(
         profile.value = value
         if (changed) catalogChanged()
     }
+
+    internal val catalogs = CatalogStore()
 
     private val changes = MutableStateFlow(0L)
     internal val catalogChanges = changes.asStateFlow()
@@ -137,18 +132,23 @@ constructor(
                 block()
             } catch (e: HttpException) {
                 if (e.code() == 401) endSession()
-                // 429 keeps the session alive: the token is still valid, only the rate limit hit.
                 if (e.code() == 429) throw rateLimited(e)
+                val code = serverErrorCode(e)
                 throw RequestFailure(
-                    when (e.code()) {
-                        401 -> R.string.invalid_credentials
-                        403 -> R.string.premium_required
-                        409 -> R.string.login_taken
-                        400 -> R.string.invalid_input
-                        else -> R.string.server_error
+                    when {
+                        code == "INVALID_AVATAR" -> R.string.avatar_invalid
+                        e.code() == 413 -> R.string.avatar_too_large
+                        e.code() == 404 -> R.string.content_unavailable
+                        else -> when (e.code()) {
+                            401 -> R.string.invalid_credentials
+                            403 -> R.string.premium_required
+                            409 -> R.string.login_taken
+                            400 -> R.string.invalid_input
+                            else -> R.string.server_error
+                        }
                     },
                     e,
-                    code = serverErrorCode(e),
+                    code = code,
                 )
             } catch (e: RequestFailure) {
                 throw e
@@ -173,8 +173,10 @@ constructor(
         val wait =
             when {
                 seconds == null || seconds <= 0 -> null
-                seconds < 60 ->
+
+                seconds < 60 -> {
                     context.russianQuantity(R.plurals.rate_limit_seconds, seconds.toInt())
+                }
                 else -> {
                     val minutes = ((seconds + 59) / 60).toInt()
                     context.russianQuantity(R.plurals.rate_limit_minutes, minutes)
@@ -187,16 +189,16 @@ constructor(
         )
     }
 
-    // Existing installations have a token but no locally stored account ID.
     internal val cachedOwner
         get() = prefs.getLong("account_id", -1)
 
     internal val signedIn
         get() = token.isNotEmpty()
 
-    private val contentStore by lazy { com.example.film_app_mobile.core.dataStore.ContentTypeDataStore(context, this) }
+    private val contentStore by lazy { ContentTypeDataStore(context, this) }
 
     internal suspend fun start(result: SessionDto) {
+        catalogs.clear()
         contentStore.migrate(null)
         saveProfile(result.account)
         check(
@@ -214,6 +216,7 @@ constructor(
 
     internal suspend fun endSession() {
         val id = cachedOwner
+        catalogs.clear()
         activeOwner.value = null
         profile.value = null
         check(prefs.edit().remove("encrypted").remove("token").remove("account_id").commit())

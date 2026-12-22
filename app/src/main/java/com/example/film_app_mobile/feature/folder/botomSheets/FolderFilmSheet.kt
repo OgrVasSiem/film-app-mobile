@@ -2,14 +2,13 @@ package com.example.film_app_mobile.feature.folder.botomSheets
 
 import androidx.compose.runtime.Composable
 import com.example.film_app_mobile.core.models.ContentType
-import com.example.film_app_mobile.core.network.dto.FilmDto
-import com.example.film_app_mobile.data.mapper.ui
-import com.example.film_app_mobile.feature.library.botomSheets.FilmDetailSheet
+import com.example.film_app_mobile.core.models.Film
+import com.example.film_app_mobile.components.botomSheets.FilmDetailSheet
 
 @Composable
 internal fun FolderFilmSheet(
     type: ContentType,
-    film: FilmDto?,
+    film: Film?,
     folder: String? = null,
     status: String? = null,
     decide: (Long, String) -> Unit = { _, _ -> },
@@ -18,7 +17,7 @@ internal fun FolderFilmSheet(
 ) {
     film?.let {
         FilmDetailSheet(
-            it.ui(),
+            it,
             type,
             folder,
             dismiss = dismiss,

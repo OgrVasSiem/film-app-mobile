@@ -1,5 +1,7 @@
 package com.example.film_app_mobile
 
+import com.example.film_app_mobile.core.models.SessionMode
+
 import androidx.activity.compose.setContent
 import com.example.film_app_mobile.core.resources.russianQuantity
 import androidx.compose.runtime.collectAsState

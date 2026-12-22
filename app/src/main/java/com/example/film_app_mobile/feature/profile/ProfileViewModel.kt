@@ -1,17 +1,11 @@
 package com.example.film_app_mobile.feature.profile
 
-import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.film_app_mobile.R
-import com.example.film_app_mobile.data.mapper.ui
-import com.example.film_app_mobile.core.dataStore.AppThemeMode
-import com.example.film_app_mobile.core.dataStore.ThemeDataStore
 import com.example.film_app_mobile.data.repository.AuthRepository
 import com.example.film_app_mobile.data.repository.ProfileRepository
 import com.example.film_app_mobile.feature.profile.state.ProfileState
 import com.example.film_app_mobile.presentation.ScreenRequest
-import com.example.film_app_mobile.ui.model.Profile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.*
@@ -64,16 +58,11 @@ constructor(
 
     fun load() =
         request.run(autoRetry = true) {
-            val hold = if (viewState.value.profile == null) 600L else 0L
-            val started = System.currentTimeMillis()
             val fresh = profiles.fresh()
             val overviews =
                 com.example.film_app_mobile.core.models.ContentType.entries.associateWith { type ->
                     sections.overview(type)
                 }
-            // Keep the skeleton cards on screen until the shimmer reads, then publish at once.
-            val left = hold - (System.currentTimeMillis() - started)
-            if (left > 0) kotlinx.coroutines.delay(left)
             _viewState.update { state ->
                 state.copy(
                     profile = fresh,
@@ -81,7 +70,7 @@ constructor(
                         overview.sections.mapValues { it.value.totalCount }
                     },
                     jointMatches = overviews.mapValues { (_, overview) ->
-                        overview.jointMatches.orEmpty().map { it.ui() }
+                        overview.jointMatches
                     },
                 )
             }

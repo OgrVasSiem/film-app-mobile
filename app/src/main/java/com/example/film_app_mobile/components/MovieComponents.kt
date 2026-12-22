@@ -11,14 +11,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
 import com.example.film_app_mobile.R
 import com.example.film_app_mobile.core.designsystem.component.AppText
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
 import com.example.film_app_mobile.core.models.ContentType
+import com.example.film_app_mobile.core.models.Film
 import com.example.film_app_mobile.data.image.resolveImageUrl
-import com.example.film_app_mobile.ui.model.*
-import kotlinx.coroutines.*
 
 @Composable
 internal fun metadata(movie: Film, type: ContentType = ContentType.FILM) =
@@ -54,7 +53,7 @@ internal fun Poster(
     scale: ContentScale = ContentScale.Fit,
 ) {
     if (url != null) {
-        coil3.compose.SubcomposeAsyncImage(
+        SubcomposeAsyncImage(
             model = resolveImageUrl(url),
             contentDescription = null,
             modifier = modifier,
@@ -65,6 +64,6 @@ internal fun Poster(
             },
         )
     } else {
-        Box(modifier = Modifier.background(AppTheme.colors.backgroundSecondary).fillMaxSize())
+        Box(modifier.background(AppTheme.colors.backgroundSecondary))
     }
 }

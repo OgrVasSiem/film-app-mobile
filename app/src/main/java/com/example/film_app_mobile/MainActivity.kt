@@ -8,20 +8,26 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.film_app_mobile.components.RequestHost
+import com.example.film_app_mobile.components.LocalOffline
 import com.example.film_app_mobile.core.dataStore.AppThemeMode
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
+import com.example.film_app_mobile.core.models.SessionMode
 import com.example.film_app_mobile.data.billing.RuStoreBilling
 import com.example.film_app_mobile.data.session.AccountSession
-import com.example.film_app_mobile.data.session.SessionMode
+import com.example.film_app_mobile.feature.home.HomePreview
+import com.example.film_app_mobile.feature.onboarding.OnboardingRoute
 import com.example.film_app_mobile.navigation.MovieApp
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -30,8 +36,10 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @Inject lateinit var account: AccountSession
-    @Inject lateinit var billing: RuStoreBilling
+    @Inject
+    lateinit var account: AccountSession
+    @Inject
+    lateinit var billing: RuStoreBilling
 
     private val viewModel: MainViewModel by viewModels()
 
@@ -81,6 +89,7 @@ class MainActivity : ComponentActivity() {
             AppTheme(darkTheme = isDark) {
                 val transparent = AppTheme.colors.transparent.toArgb()
                 val fallback = AppTheme.colors.systemBarFallback.toArgb()
+
                 SideEffect {
                     val style =
                         if (isDark) SystemBarStyle.dark(transparent)
@@ -91,41 +100,40 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = !isDark
                     }
                 }
+
                 val connected by viewModel.internetAvailable.collectAsStateWithLifecycle()
                 val session by account.session.collectAsStateWithLifecycle()
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(com.example.film_app_mobile.components.LocalOffline provides (connected == false)) {
+
+                RequestHost(
+                    offline = connected == false,
+                    restoring = session == SessionMode.Retry,
+                    retrySession = viewModel::restore,
+                    hasTopBar = session != SessionMode.Guest,
+                ) {
                     when (session) {
-                        SessionMode.Restoring ->
-                            com.example.film_app_mobile.feature.home.HomePreview()
-                        SessionMode.Retry -> com.example.film_app_mobile.feature.home.HomePreview()
+                        SessionMode.Restoring -> HomePreview()
+                        SessionMode.Retry -> HomePreview()
                         SessionMode.Server -> {
                             val profile by account.profileChanges.collectAsStateWithLifecycle()
                             var onboardingDone by
-                                remember(session) { mutableStateOf(!account.onboardingPending) }
+                            remember(session) { mutableStateOf(!account.onboardingPending) }
                             if (onboardingDone)
                                 MovieApp(
-                                    true,
-                                    profile?.let { it.adsEnabled && !it.premium } == true,
+                                    signedIn = true,
+                                    adsEnabled = profile?.let { it.adsEnabled && !it.premium } == true,
                                     premium = profile?.premium == true,
                                     invitation = invite,
                                     consumed = { invite = null },
                                 )
                             else
-                                com.example.film_app_mobile.feature.onboarding.OnboardingRoute {
+                                OnboardingRoute {
                                     account.completeOnboarding()
                                     onboardingDone = true
                                 }
                         }
+
                         SessionMode.Guest -> MovieApp(false)
                     }
-                    }
-                    com.example.film_app_mobile.components.ConnectionBadge(
-                        visible = connected == false || session == SessionMode.Retry,
-                        retry = viewModel::restore.takeIf { connected == true && session == SessionMode.Retry },
-                        message = if (connected == false) R.string.no_internet else R.string.connection_error,
-                        hasTopBar = session != SessionMode.Guest,
-                    )
                 }
             }
         }

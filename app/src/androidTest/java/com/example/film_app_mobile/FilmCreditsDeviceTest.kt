@@ -11,8 +11,8 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.example.film_app_mobile.core.designsystem.theme.AppTheme
-import com.example.film_app_mobile.feature.library.botomSheets.FilmDetailSheet
-import com.example.film_app_mobile.ui.model.Film
+import com.example.film_app_mobile.components.botomSheets.FilmDetailSheet
+import com.example.film_app_mobile.core.models.Film
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 import mockwebserver3.MockResponse

@@ -1,7 +1,7 @@
 package com.example.film_app_mobile.data.mapper
 
+import com.example.film_app_mobile.core.models.Profile
 import com.example.film_app_mobile.core.network.dto.*
-import com.example.film_app_mobile.ui.model.*
 
 internal fun ProfileDto.ui() =
     Profile(
@@ -13,4 +13,7 @@ internal fun ProfileDto.ui() =
         streakDays,
         loginChangeRequired,
         activeDays,
+        avatarId,
+        avatarUrl,
+        totalDays,
     )

@@ -73,19 +73,20 @@ class FolderPagingDeviceTest {
                 )
             val vm =
                 FolderViewModel(SectionRepository(account, stack), ContentTypeDataStore(activity, account))
+            fun responseFilm(id: Long) = FilmDto(
+                id,
+                "Film " + id,
+                "",
+                null,
+                null,
+                null,
+                emptyList(),
+                null,
+                listOf(if (id == 1L) "драма" else "комедия"),
+            )
+
             fun page(id: Long, next: String?) {
-                val film =
-                    FilmDto(
-                        id,
-                        "Film " + id,
-                        "",
-                        null,
-                        null,
-                        null,
-                        emptyList(),
-                        null,
-                        listOf(if (id == 1L) "драма" else "комедия"),
-                    )
+                val film = responseFilm(id)
                 server.enqueue(
                     MockResponse.Builder()
                         .body(stack.json.encodeToString(FilmPageDto(listOf(film), next)))
@@ -132,7 +133,7 @@ class FolderPagingDeviceTest {
                 compose.onNodeWithText("Film 1").assertDoesNotExist()
                 assertEquals(4, server.requestCount)
                 val film = vm.viewState.value.cards.single()
-                server.enqueue(MockResponse.Builder().body(stack.json.encodeToString(film)).build())
+                server.enqueue(MockResponse.Builder().body(stack.json.encodeToString(responseFilm(film.id))).build())
                 val type = vm.viewState.value.contentType!!
                 compose.runOnIdle { vm.details(type, film.id) }
                 compose.waitUntil(10000) { vm.viewState.value.detail != null && !vm.request.status.busy }

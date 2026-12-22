@@ -9,6 +9,7 @@ import java.util.UUID
 internal class JointRewardedAd(
     private val activity: Activity,
     private val earned: (String) -> Unit,
+    private val shown: () -> Unit = {},
     private val finished: (Boolean) -> Unit,
 ) : RewardedAdLoadListener, RewardedAdEventListener {
     private val loader = RewardedAdLoader(activity)
@@ -34,7 +35,7 @@ internal class JointRewardedAd(
     override fun onAdFailedToLoad(error: AdRequestError) = finished(false)
     override fun onAdFailedToShow(error: AdError) = finished(false)
     override fun onAdDismissed() = finished(true)
-    override fun onAdShown() = Unit
+    override fun onAdShown() = shown()
     override fun onAdClicked() = Unit
     override fun onAdImpression(data: ImpressionData?) = Unit
     override fun onRewarded(reward: Reward) = earned(eventId)

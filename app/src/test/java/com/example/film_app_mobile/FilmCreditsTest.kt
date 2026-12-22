@@ -2,7 +2,7 @@ package com.example.film_app_mobile
 
 import com.example.film_app_mobile.core.network.dto.FilmDto
 import com.example.film_app_mobile.data.mapper.ui
-import com.example.film_app_mobile.ui.model.credits
+import com.example.film_app_mobile.core.models.credits
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test

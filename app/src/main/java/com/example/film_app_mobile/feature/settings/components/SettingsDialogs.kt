@@ -22,7 +22,7 @@ internal fun SettingsDialogs(state: SettingsState, viewModel: SettingsViewModel)
                     viewModel::closeDialog,
                 )
         SettingsDialog.Delete ->
-            DeleteProfileSheet(state.request.busy, viewModel::closeDialog, viewModel::delete)
+            DeleteProfileSheet(state.request, viewModel::closeDialog, viewModel::delete)
         null -> Unit
     }
 }
